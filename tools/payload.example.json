@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "finalTitle": "Prima riga del messaggio finale.",
+  "finalNatale": "Augurio breve.",
+  "finalSub": "Riga secondaria, ancora generica.",
+  "downloadLine1": "Prima riga dello sfondo",
+  "downloadLine2": "Seconda riga dello sfondo.",
+  "wishes": ["Uno", "Due", "Tre"],
+  "grandWish": "Frase dell’ultimo augurio."
+}

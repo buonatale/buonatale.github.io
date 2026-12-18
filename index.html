@@ -1,0 +1,2559 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="Una notte, mille luci: tocca il cielo, accendi una costellazione e scopri il messaggio finale. Con il documento e il prompt completo per ricrearla su GitHub Pages." />
+<link rel="icon" href="data:," />
+<title>Una notte, mille luci</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#04070f;
+    --bg2:#070d1d;
+    --ink:#eef1fa;
+    --muted:#b9c2d8;
+    --faint:#8b96b4;
+    --gold:#f2c879;
+    --gold-soft:rgba(242,200,121,.16);
+    --line:rgba(255,255,255,.13);
+    --glass:rgba(9,15,30,.58);
+    --serif:"Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --sans:system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono:ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;cursor:pointer}
+  button:focus-visible, a:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:8px}
+
+  /* ---------- Stage ---------- */
+  .stage{
+    position:relative;
+    height:100svh;
+    min-height:560px;
+    overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 0%, #0b1730 0%, #060c1c 45%, #03060e 100%);
+  }
+  #sky{
+    position:absolute;inset:0;width:100%;height:100%;display:block;
+    touch-action:none;
+    cursor:pointer;
+  }
+  .topbar{
+    position:absolute;top:0;left:0;right:0;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:calc(14px + env(safe-area-inset-top,0px)) 16px 0;
+    pointer-events:none;
+    z-index:5;
+  }
+  .progress{
+    display:inline-flex;align-items:center;gap:8px;
+    min-height:40px;padding:8px 14px;
+    background:var(--glass);border:1px solid var(--line);border-radius:999px;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    font-size:13.5px;color:var(--muted);letter-spacing:.02em;
+  }
+  .progress .dot{
+    width:7px;height:7px;border-radius:50%;background:var(--gold);
+    box-shadow:0 0 10px 2px rgba(242,200,121,.65);
+    flex:none;
+  }
+  .progress strong{color:var(--ink);font-weight:600}
+  .icon-btn{
+    pointer-events:auto;
+    min-height:44px;padding:8px 16px;border-radius:999px;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--glass);border:1px solid var(--line);color:var(--ink);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    font-size:13.5px;font-weight:600;letter-spacing:.02em;white-space:nowrap;
+    transition:background .25s, border-color .25s, color .25s;
+  }
+  .icon-btn:hover{background:rgba(20,30,55,.75);border-color:rgba(255,255,255,.28)}
+  .icon-btn svg{width:19px;height:19px;flex:none}
+  .icon-btn .off{display:none}
+  .icon-btn[data-state="muted"] .on{display:none}
+  .icon-btn[data-state="muted"] .off{display:block}
+  .icon-btn[data-state="muted"]{color:var(--faint)}
+  .icon-btn[data-state="on"]{color:var(--gold);border-color:rgba(242,200,121,.45)}
+  .icon-btn[data-state="idle"]{
+    color:var(--gold);border-color:rgba(242,200,121,.55);
+    animation:audioPulse 2.2s ease-in-out infinite;
+  }
+  @keyframes audioPulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(242,200,121,.0)}
+    50%{box-shadow:0 0 0 6px rgba(242,200,121,.14)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .icon-btn[data-state="idle"]{animation:none}
+  }
+
+  .intro{
+    position:absolute;left:50%;top:45%;
+    transform:translate(-50%,-50%);
+    width:min(700px,90vw);
+    text-align:center;
+    pointer-events:none;
+    z-index:4;
+    transition:opacity .9s ease, transform .9s ease;
+  }
+  .intro .gift{
+    font-family:var(--serif);font-style:italic;font-weight:500;
+    font-size:clamp(1.15rem,3.4vw,1.5rem);
+    color:var(--gold);margin:0 0 6px;
+  }
+  .intro h1{
+    font-family:var(--serif);font-weight:500;
+    font-size:clamp(3.2rem,10vw,6.8rem);
+    line-height:1.02;margin:0;
+    letter-spacing:.01em;
+    text-shadow:0 0 42px rgba(140,170,255,.35), 0 2px 18px rgba(0,0,0,.5);
+  }
+  .intro .sub{
+    margin:18px auto 0;max-width:480px;
+    color:#c9d2e6;font-size:clamp(.98rem,2.6vw,1.08rem);line-height:1.6;
+  }
+
+  /* Cancello audio: il primo passo, impossibile da mancare.
+     Il cielo resta inattivo finché non si sceglie. */
+  .audio-gate{
+    pointer-events:auto;
+    max-width:440px;margin:24px auto 0;
+    padding:20px 22px 12px;
+    background:rgba(9,15,30,.72);
+    border:1px solid rgba(242,200,121,.38);
+    border-radius:22px;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    box-shadow:0 18px 50px rgba(0,0,0,.45), 0 0 34px rgba(242,200,121,.10);
+    max-height:340px;overflow:hidden;
+    transition:opacity .5s ease, transform .5s ease, max-height .55s ease,
+      margin .55s ease, padding .55s ease, border-color .5s ease;
+  }
+  .audio-gate[hidden]{display:none}
+  .audio-gate.leaving{
+    opacity:0;transform:translateY(12px);
+    max-height:0;margin-top:0;padding-top:0;padding-bottom:0;
+    border-color:transparent;pointer-events:none;
+  }
+  .stage:not([data-phase="idle"]) .audio-gate{pointer-events:none}
+  .audio-gate h2{
+    margin:0;font-size:1.32rem;font-weight:700;letter-spacing:.01em;color:var(--ink);
+    display:flex;align-items:center;justify-content:center;gap:10px;
+  }
+  .audio-gate h2 svg{width:24px;height:24px;color:var(--gold);flex:none}
+  .audio-gate .gate-text{
+    margin:10px auto 0;max-width:380px;
+    color:#c9d2e6;font-size:.98rem;line-height:1.55;
+  }
+  .audio-gate .gate-text strong{color:var(--gold);font-weight:650}
+  .gate-btn{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    width:100%;min-height:58px;margin-top:16px;padding:14px 20px;
+    background:var(--gold);border:0;border-radius:999px;
+    color:#241a05;font-size:1.06rem;font-weight:700;letter-spacing:.01em;
+    animation:gatePulse 2s ease-in-out infinite;
+    transition:background .25s, transform .15s;
+  }
+  .gate-btn:hover{background:#f7d49a}
+  .gate-btn:active{transform:scale(.98)}
+  .gate-btn svg{width:22px;height:22px;flex:none}
+  @keyframes gatePulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(242,200,121,.45)}
+    50%{box-shadow:0 0 0 12px rgba(242,200,121,0)}
+  }
+  .gate-skip{
+    min-height:44px;margin-top:4px;padding:10px 14px;
+    background:none;border:0;color:var(--muted);
+    font-size:.94rem;font-weight:550;
+    text-decoration:underline;text-underline-offset:4px;
+    text-decoration-color:rgba(185,194,216,.45);
+  }
+  .gate-skip:hover{color:var(--ink)}
+  .audio-gate.nudge{animation:gateNudge .45s ease}
+  @keyframes gateNudge{
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-7px)}
+    55%{transform:translateX(7px)}
+    80%{transform:translateX(-4px)}
+  }
+  .audio-ready{
+    display:inline-flex;align-items:center;gap:9px;
+    margin-top:22px;padding:11px 18px;
+    background:var(--glass);border:1px solid rgba(242,200,121,.45);border-radius:999px;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    color:var(--gold);font-size:.98rem;font-weight:650;
+    opacity:1;transition:opacity .6s ease;
+  }
+  .audio-ready[hidden]{display:none}
+  .audio-ready.fade{opacity:0}
+  .audio-ready svg{width:18px;height:18px;flex:none}
+  .visually-hidden{
+    position:absolute;width:1px;height:1px;margin:-1px;padding:0;
+    overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+  }
+  @media (max-height:640px){
+    .intro{top:47%}
+    .intro .sub{margin-top:10px}
+    .audio-gate{margin-top:14px;padding:14px 18px 6px}
+    .audio-gate .gate-text{font-size:.92rem;line-height:1.45}
+    .gate-btn{min-height:52px;margin-top:12px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .gate-btn{animation:none}
+    .audio-gate.nudge{animation:none;box-shadow:0 0 0 3px rgba(242,200,121,.7)}
+    .audio-gate{transition-duration:.01s}
+  }
+  .stage[data-phase="collecting"] .intro,
+  .stage[data-phase="full"] .intro,
+  .stage[data-phase="transition"] .intro,
+  .stage[data-phase="complete"] .intro{
+    opacity:0;transform:translate(-50%,-62%);
+  }
+
+  .final{
+    position:absolute;left:50%;
+    bottom:calc(104px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%,18px);
+    width:min(760px,92vw);
+    text-align:center;
+    pointer-events:none;
+    z-index:4;
+    opacity:0;
+    transition:opacity 1.4s ease .25s, transform 1.4s ease .25s;
+  }
+  .stage[data-phase="complete"] .final{opacity:1;transform:translate(-50%,0)}
+  .final h2{
+    font-family:var(--serif);font-weight:500;
+    font-size:clamp(2rem,6.4vw,3.7rem);line-height:1.12;margin:0;
+    text-shadow:0 0 34px rgba(140,170,255,.3), 0 2px 16px rgba(0,0,0,.65);
+  }
+  .final .natale{
+    font-family:var(--serif);font-style:italic;font-weight:600;
+    font-size:clamp(2.3rem,7vw,4.1rem);line-height:1.1;
+    color:var(--gold);margin:2px 0 0;
+    text-shadow:0 0 30px rgba(242,200,121,.4), 0 2px 16px rgba(0,0,0,.6);
+  }
+  .final .sub{
+    margin:14px auto 0;max-width:520px;
+    color:#c9d2e6;font-size:.98rem;line-height:1.6;
+  }
+  /* Call to action dopo l'albero: deve essere impossibile mancare
+     che toccando ancora lo schermo arrivano le frasi d'augurio. */
+  .final-cta{
+    display:inline-flex;align-items:center;gap:14px;
+    margin:20px auto 0;padding:14px 22px 14px 18px;
+    max-width:min(560px,92vw);text-align:left;
+    /* Giallo acceso che lampeggia: dopo l'albero nessuno deve
+       perdersi che toccando ancora arrivano le frasi. */
+    background:linear-gradient(135deg,#ffe27a 0%,#ffd23e 45%,#ffb52e 100%);
+    border:2px solid #fff3b0;border-radius:999px;
+    animation:ctaBlink 1.6s ease-in-out infinite;
+    will-change:transform, filter, box-shadow;
+  }
+  .final-cta.done{
+    animation:none;
+    background:rgba(9,15,30,.72);
+    border-color:rgba(242,200,121,.45);
+    box-shadow:0 14px 40px rgba(0,0,0,.45);
+  }
+  @keyframes ctaBlink{
+    0%,100%{
+      transform:scale(1);
+      filter:brightness(1);
+      box-shadow:0 14px 40px rgba(0,0,0,.45),
+        0 0 18px 2px rgba(255,210,62,.55),
+        0 0 0 0 rgba(255,210,62,.65);
+    }
+    50%{
+      transform:scale(1.035);
+      filter:brightness(1.18);
+      box-shadow:0 14px 44px rgba(0,0,0,.45),
+        0 0 42px 10px rgba(255,210,62,.85),
+        0 0 0 14px rgba(255,210,62,0);
+    }
+  }
+  .final-cta svg{
+    width:34px;height:34px;flex:none;color:#5c3d00;
+    animation:ctaTap 1.6s ease-in-out infinite;
+  }
+  .final-cta.done svg{animation:none;color:var(--gold)}
+  @keyframes ctaTap{
+    0%,100%{transform:scale(1)}
+    50%{transform:scale(.84)}
+  }
+  .final-cta strong{
+    display:block;color:#3d2700;
+    font-size:clamp(1.05rem,3.8vw,1.22rem);font-weight:800;line-height:1.25;
+  }
+  .final-cta .cta-sub{
+    display:block;margin-top:2px;
+    color:#5c3d00;font-size:.92rem;font-weight:600;line-height:1.4;
+  }
+  .final-cta.done strong{color:var(--gold)}
+  .final-cta.done .cta-sub{color:#dbe2f2;font-weight:400}
+  @media (prefers-reduced-motion: reduce){
+    .final-cta,.final-cta svg{animation:none}
+  }
+
+  /* Augurio che compare a ogni tocco dopo il finale */
+  .wish{
+    position:absolute;left:50%;top:30%;
+    transform:translate(-50%,-50%);
+    z-index:4;pointer-events:none;text-align:center;
+    font-family:var(--serif);font-style:italic;font-weight:600;
+    font-size:clamp(1.9rem,6vw,3rem);line-height:1.1;
+    color:var(--gold);opacity:0;white-space:nowrap;max-width:94vw;
+    text-shadow:0 0 26px rgba(242,200,121,.55), 0 2px 14px rgba(0,0,0,.7);
+  }
+  .wish.show{animation:wishFloat 2.8s ease forwards}
+  .wish.grand{font-size:clamp(1.8rem,8vw,3.8rem);white-space:normal}
+  @keyframes wishFloat{
+    0%{opacity:0;transform:translate(-50%,-38%) scale(.92)}
+    16%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    72%{opacity:1}
+    100%{opacity:0;transform:translate(-50%,-72%) scale(1.02)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .wish.show{animation:wishFade 2.8s ease forwards}
+    @keyframes wishFade{
+      0%,100%{opacity:0}
+      16%,72%{opacity:1}
+    }
+  }
+
+  .controls{
+    position:absolute;left:50%;
+    bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translateX(-50%);
+    z-index:5;
+    display:flex;gap:4px;
+    padding:5px;
+    background:var(--glass);border:1px solid var(--line);border-radius:999px;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    max-width:calc(100vw - 24px);
+  }
+  .controls button{
+    display:inline-flex;align-items:center;gap:7px;
+    min-height:44px;padding:10px 16px;
+    background:transparent;border:0;border-radius:999px;
+    color:var(--ink);font-size:14px;font-weight:550;letter-spacing:.01em;
+    white-space:nowrap;
+    transition:background .25s;
+  }
+  .controls button:hover{background:rgba(255,255,255,.1)}
+  .controls button:active{background:rgba(255,255,255,.16)}
+  .controls svg{width:17px;height:17px;flex:none}
+  .controls .gold{color:var(--gold)}
+  @media (max-width:430px){
+    .controls button{padding:10px 12px;font-size:13.5px}
+    .final{bottom:calc(96px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  }
+
+  /* ---------- Document ---------- */
+  .doc{
+    background:linear-gradient(180deg, var(--bg) 0%, var(--bg2) 220px, var(--bg2) 100%);
+    padding:76px 20px calc(84px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  .doc-inner{max-width:860px;margin:0 auto}
+  .doc .kicker{
+    font-family:var(--serif);font-style:italic;font-size:1.25rem;color:var(--gold);margin:0 0 4px;
+  }
+  .doc h2{
+    font-family:var(--serif);font-weight:500;
+    font-size:clamp(2.2rem,6vw,3.2rem);line-height:1.1;margin:0 0 14px;
+  }
+  .doc .lead{color:var(--muted);font-size:1.06rem;line-height:1.7;max-width:680px;margin:0}
+  .doc-actions{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 8px}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;
+    min-height:46px;padding:11px 20px;border-radius:999px;
+    font-size:14.5px;font-weight:600;letter-spacing:.01em;
+    border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);
+    transition:background .25s, border-color .25s, transform .15s;
+    text-decoration:none;
+  }
+  .btn:hover{background:rgba(255,255,255,.1)}
+  .btn:active{transform:scale(.98)}
+  .btn svg{width:17px;height:17px;flex:none}
+  .btn.primary{background:var(--gold);border-color:var(--gold);color:#241a05}
+  .btn.primary:hover{background:#f7d49a}
+  .note{
+    margin:22px 0 0;padding:16px 18px;
+    border:1px solid rgba(242,200,121,.35);border-radius:14px;
+    background:var(--gold-soft);
+    color:#e9ddc4;font-size:.96rem;line-height:1.65;
+  }
+  .note strong{color:var(--gold)}
+  section.block{margin-top:52px}
+  section.block h3{
+    font-family:var(--serif);font-weight:600;
+    font-size:1.75rem;line-height:1.2;margin:0 0 14px;
+    display:flex;align-items:baseline;gap:12px;
+  }
+  section.block h3 .num{
+    font-family:var(--mono);font-size:.82rem;font-weight:400;color:var(--gold);
+    letter-spacing:.08em;flex:none;
+  }
+  section.block p{color:var(--muted);line-height:1.75;margin:0 0 14px;font-size:1rem}
+  section.block p strong, section.block li strong{color:var(--ink);font-weight:600}
+  section.block ul, section.block ol{color:var(--muted);line-height:1.75;margin:0 0 14px;padding-left:22px}
+  section.block li{margin-bottom:7px}
+  section.block li::marker{color:var(--gold)}
+  code{
+    font-family:var(--mono);font-size:.88em;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);
+    padding:1px 6px;border-radius:6px;color:#e6ebf8;
+    overflow-wrap:anywhere;
+  }
+  pre.tree, pre.prompt{
+    background:#050a16;border:1px solid var(--line);border-radius:16px;
+    padding:20px 22px;margin:0 0 14px;
+    font-family:var(--mono);font-size:13.5px;line-height:1.7;color:#d7deef;
+    white-space:pre-wrap;overflow-wrap:anywhere;
+  }
+  pre.prompt{font-size:13px}
+  .back{
+    display:inline-flex;align-items:center;gap:8px;
+    min-height:44px;padding:10px 4px;
+    color:var(--gold);text-decoration:none;font-weight:600;font-size:14.5px;
+  }
+  .back:hover{text-decoration:underline}
+  .closing{
+    margin-top:64px;padding-top:28px;border-top:1px solid var(--line);
+    font-family:var(--serif);font-style:italic;font-size:1.3rem;color:var(--muted);
+    text-align:center;line-height:1.5;
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .intro,.final{transition-duration:.01s}
+  }
+
+  /* Cancello password: schermo quasi nero, prima di tutto il resto. */
+  .lock{
+    position:fixed;inset:0;z-index:40;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:calc(28px + env(safe-area-inset-top,0px)) 22px calc(28px + env(safe-area-inset-bottom,0px));
+    background:radial-gradient(120% 90% at 50% 0%, #0b1730 0%, #060c1c 45%, #03060e 100%);
+    text-align:center;
+  }
+  .lock[hidden]{display:none}
+  .lock-star{
+    width:9px;height:9px;border-radius:50%;margin:0 0 28px;
+    background:#fff6e0;
+    box-shadow:0 0 12px 4px rgba(242,200,121,.8), 0 0 48px 16px rgba(140,170,255,.28);
+  }
+  .lock h1{
+    font-family:var(--serif);font-weight:500;
+    font-size:clamp(2.6rem,8vw,4.4rem);line-height:1.05;margin:0;
+    letter-spacing:.01em;
+    text-shadow:0 0 42px rgba(140,170,255,.35), 0 2px 18px rgba(0,0,0,.5);
+  }
+  .lock .lead{
+    margin:14px 0 28px;color:#c9d2e6;
+    font-size:clamp(1rem,2.8vw,1.12rem);line-height:1.5;
+  }
+  .lock form{width:min(380px,100%)}
+  .lock label{
+    display:block;text-align:left;margin:0 0 8px;
+    color:var(--muted);font-size:.95rem;font-weight:600;
+  }
+  .lock input{
+    width:100%;min-height:52px;padding:12px 16px;
+    border-radius:14px;border:1px solid var(--line);
+    background:rgba(9,15,30,.72);color:var(--ink);
+    font:inherit;font-size:1rem;
+  }
+  .lock input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+  .lock button[type="submit"]{
+    width:100%;min-height:52px;margin-top:14px;
+    border:0;border-radius:999px;
+    background:var(--gold);color:#241a05;
+    font:inherit;font-size:1.05rem;font-weight:700;
+    transition:background .25s, transform .15s;
+  }
+  .lock button[type="submit"]:hover{background:#f7d49a}
+  .lock button[type="submit"]:active{transform:scale(.98)}
+  .lock button[type="submit"]:disabled{opacity:.72;cursor:progress}
+  .lock-error{
+    min-height:1.45em;margin:14px 0 0;
+    color:#f0d7a0;font-size:.98rem;line-height:1.45;
+  }
+  .lock form.shake{animation:lockShake .45s ease}
+  @keyframes lockShake{
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-7px)}
+    55%{transform:translateX(7px)}
+    80%{transform:translateX(-4px)}
+  }
+  .stage[hidden],.doc[hidden]{display:none}
+  @media (prefers-reduced-motion: reduce){
+    .lock form.shake{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="lock" id="lock">
+  <div class="lock-star" aria-hidden="true"></div>
+  <h1>Una notte, mille luci</h1>
+  <p class="lead">C’è un piccolo cielo per voi.</p>
+  <form id="lockForm" autocomplete="off">
+    <label for="lockPassword">Password</label>
+    <input id="lockPassword" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" enterkeyhint="done" />
+    <button id="lockSubmit" type="submit">Entra</button>
+    <p class="lock-error" id="lockError" role="alert" hidden>Questa luce non si è accesa. Riprova.</p>
+  </form>
+</div>
+
+<!-- ============ EXPERIENCE ============ -->
+<main class="stage" id="stage" data-phase="idle" hidden>
+  <canvas id="sky" tabindex="0" role="application"
+    aria-label="Cielo notturno interattivo. Prima attiva l’audio con il pulsante al centro, poi tocca o clicca per accendere una luce; con la tastiera premi Invio o Spazio. Accendine 18 per completare la costellazione, poi tocca ancora per far rispondere le luci dell’albero e accendere dodici auguri."></canvas>
+
+  <div class="topbar">
+    <div class="progress" aria-live="polite">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="progressText"><strong>0 di 18</strong> luci accese</span>
+    </div>
+    <button class="icon-btn" id="soundBtn" type="button" data-state="idle" aria-pressed="false" aria-label="Attiva l’audio">
+      <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none"/>
+        <path d="M15 9.5a4 4 0 0 1 0 5"/><path d="M17.5 7a7.5 7.5 0 0 1 0 10"/>
+      </svg>
+      <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none"/>
+        <path d="m15.5 9.5 5 5"/><path d="m20.5 9.5-5 5"/>
+      </svg>
+      <span id="soundLabel">Attiva audio</span>
+    </button>
+  </div>
+
+  <div class="intro">
+    <p class="gift">Un piccolo regalo da accendere</p>
+    <h1>Tocca il cielo</h1>
+    <p class="sub">Ogni tocco accende una luce e fa suonare una nota, come un carillon. Accendine diciotto e guarda cosa succede.</p>
+
+    <div class="audio-gate" id="audioGate">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none"/>
+          <path d="M15 9.5a4 4 0 0 1 0 5"/><path d="M17.5 7a7.5 7.5 0 0 1 0 10"/>
+        </svg>
+        <span id="gateTitle">Prima, attiva l’audio</span>
+      </h2>
+      <p class="gate-text" id="gateText">Ogni luce suona come un carillon e il finale ha la sua musica: <strong>senza audio ti perdi metà della magia.</strong> Su iPhone, controlla che il silenzioso sia spento e alza il volume.</p>
+      <button class="gate-btn" id="audioGateBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none"/>
+          <path d="M15 9.5a4 4 0 0 1 0 5"/><path d="M17.5 7a7.5 7.5 0 0 1 0 10"/>
+        </svg>
+        <span id="gateBtnLabel">Attiva l’audio e inizia</span>
+      </button>
+      <button class="gate-skip" id="skipAudioBtn" type="button">Continua senza audio</button>
+      <p class="visually-hidden" id="gateStatus" aria-live="polite"></p>
+    </div>
+
+    <p class="audio-ready" id="audioReady" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m4.5 12.5 5 5 10-11"/>
+      </svg>
+      <span id="audioReadyText">Audio attivo — ora tocca il cielo</span>
+    </p>
+  </div>
+
+  <div class="final" id="finalMsg" aria-live="polite">
+    <h2 id="finalTitle"></h2>
+    <p class="natale" id="finalNatale"></p>
+    <p class="sub" id="finalSub"></p>
+    <p class="final-cta" id="finalCta">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/>
+        <circle cx="12" cy="12" r="6.2"/>
+        <circle cx="12" cy="12" r="9.8" opacity=".45"/>
+      </svg>
+      <span>
+        <strong id="finalCtaTitle">Non è finita: tocca ancora lo schermo</strong>
+        <span class="cta-sub" id="finalCtaSub">Dove vuoi, un tocco alla volta: ogni tocco ti regala una frase d’augurio. Ce ne sono 12 da scoprire.</span>
+      </span>
+    </p>
+  </div>
+
+  <p class="wish" id="wish" aria-live="polite"></p>
+
+  <nav class="controls" aria-label="Controlli">
+    <button type="button" id="resetBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3.5 8.5A9 9 0 1 1 3 13.5"/><path d="M3.5 3.5v5h5"/>
+      </svg>
+      Ricomincia
+    </button>
+    <button type="button" id="downloadBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4.5 20h15"/>
+      </svg>
+      Sfondo PNG
+    </button>
+    <button type="button" id="docBtn" class="gold">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m8 7-4.5 5L8 17"/><path d="m16 7 4.5 5L16 17"/>
+      </svg>
+      Prompt
+    </button>
+  </nav>
+</main>
+
+<!-- ============ DOCUMENT ============ -->
+<article class="doc" id="documento" hidden>
+  <div class="doc-inner">
+    <p class="kicker">Primo passo</p>
+    <h2>Il documento completo</h2>
+    <p class="lead">
+      Qui sotto trovi tutto quello che serve per rifare questa pagina da computer e pubblicarla su
+      GitHub Pages: l’idea, l’approccio tecnico, i limiti veri della password su un sito statico e,
+      in fondo, il <strong>prompt completo</strong> da incollare in un agente di coding (o da seguire a mano).
+      La versione qui sopra è già funzionante: provala, poi decidi se ti basta o se vuoi la tua su GitHub.
+    </p>
+
+    <div class="doc-actions">
+      <button class="btn primary" type="button" id="copyPromptBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        <span id="copyPromptLabel">Copia il prompt completo</span>
+      </button>
+      <button class="btn" type="button" id="downloadPromptBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4.5 20h15"/>
+        </svg>
+        Scarica prompt (.md)
+      </button>
+      <a class="btn" href="#stage">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20V9"/><path d="m6.5 13.5 5.5-5.5 5.5 5.5"/>
+        </svg>
+        Torna al cielo
+      </a>
+    </div>
+
+    <p class="note">
+      <strong>Il cancello è attivo.</strong> La password non è scritta nel codice: il messaggio finale
+      e gli auguri stanno in un payload cifrato con AES-GCM. Su GitHub Pages non c’è un login di server
+      e non esiste un rate limit: una password corta o prevedibile si può provare offline. Va bene per
+      un regalo riservato, non per dati sensibili.
+    </p>
+
+    <section class="block">
+      <h3><span class="num">01</span>L’idea, in breve</h3>
+      <p>
+        <strong>«Una notte, mille luci»</strong>: una landing natalizia generica ma memorabile, senza nomi,
+        loghi, riferimenti interni o dati personali — quindi zero problemi di copyright e privacy.
+        Il cioccolatone ricevuto resta solo il motivo del grazie; il regalo è l’esperienza.
+      </p>
+      <ol>
+        <li>Si apre su uno schermo quasi nero con la richiesta della password.</li>
+        <li>Dopo l’ingresso compare una sola frase: <strong>«Tocca il cielo»</strong>.</li>
+        <li>Prima però, ben visibile al centro, l’invito ad <strong>attivare l’audio</strong> (con promemoria su silenzioso e volume per iPhone): il cielo resta inattivo finché non hai scelto, così nessuno si perde le note per distrazione. Chi vuole può continuare senza audio, ma consapevolmente.</li>
+        <li>Ogni tocco (o trascinamento) accende una stella con una nota musicale dolce; le stelle si collegano in una costellazione personale.</li>
+        <li>Sullo sfondo: aurora boreale tenue, neve leggera, luna e colline con abeti.</li>
+        <li>A 18 luci, le stelle migrano dolcemente e si dispongono a formare un <strong>albero di Natale</strong> di luce, con la stella dorata in cima.</li>
+        <li>Compare il messaggio finale: <strong>«Grazie per aver acceso quest’anno. Buon Natale.»</strong></li>
+        <li>E non finisce lì: toccando ancora il cielo, <strong>le luci dell’albero rispondono</strong> — un’onda di luce attraversa i rami dal punto toccato, una cometa sale verso la stella in cima, l’aurora si ravviva, due nuovi ornamenti restano accesi sull’albero e compare un <strong>augurio</strong> (serenità, salute, gioia…). Dodici auguri in tutto, contati nell’indicatore in alto; all’ultimo, un piccolo gran finale di scintille e campanellini: <em>«Che siano tutti tuoi.»</em> La musica accompagna salendo in arpeggio sull’accordo in corso.</li>
+        <li>Chi vuole può scaricare la propria costellazione come <strong>sfondo PNG</strong>: ogni visita genera un’immagine diversa, un piccolo regalo personale.</li>
+      </ol>
+      <p>
+        L’effetto wow sta nel fatto che non si legge una pagina: la si crea. E siccome è tutto generico,
+        puoi mandarla a chiunque senza doverla ripulire da riferimenti interni.
+      </p>
+    </section>
+
+    <section class="block">
+      <h3><span class="num">02</span>Vincoli di GitHub Pages</h3>
+      <ul>
+        <li><strong>Solo file statici</strong>: HTML, CSS e JavaScript. Niente backend, database, sessioni o autenticazione server.</li>
+        <li><strong>Nessuna build necessaria</strong>: si pubblica la cartella così com’è, dal branch principale.</li>
+        <li><strong>Il repository è leggibile</strong> (se pubblico): tutto ciò che sta nei file è visibile a chiunque. Il contenuto “segreto” va quindi cifrato, non nascosto.</li>
+        <li><strong>HTTPS incluso</strong>: necessario per Web Crypto e per l’audio su alcuni browser.</li>
+        <li><strong>Zero asset esterni</strong>: niente immagini, font o file audio da scaricare. Cielo, aurora, neve e note sono generati via codice — leggero, veloce e senza diritti di terzi.</li>
+      </ul>
+    </section>
+
+    <section class="block">
+      <h3><span class="num">03</span>Architettura tecnica</h3>
+      <p>Struttura minima, tre file (oppure un unico <code>index.html</code> con tutto inline):</p>
+      <pre class="tree">una-notte-mille-luci/
+├── index.html    struttura, testi cifrati, cancello password
+├── styles.css    layout, tipografia, animazioni dell’interfaccia
+└── app.js        canvas, interazione, audio, cifratura, download PNG</pre>
+      <ul>
+        <li><strong>Canvas 2D</strong> per cielo, aurora, stelle, neve, linee della costellazione e albero finale. Leggero e fluido anche su telefono, senza librerie.</li>
+        <li><strong>Pointer Events</strong> per mouse e touch con lo stesso codice: tocco singolo e trascinamento per “disegnare” le luci.</li>
+        <li><strong>Web Audio API</strong> per una vera piccola orchestra generata nel browser: le note dei tocchi pescano sempre dall’accordo in corso (giro caldo Do9–La min9–Fa9–Sol add9), così qualunque combinazione suona in armonia; timbro da celesta con armoniche a decadimento indipendente e attacco del martelletto, posizione stereo secondo il punto toccato, riverbero a convoluzione con impulso generato ed eco ritmica sulle sole note. Sotto, pad d’archi in crossfade con filtro che respira, basso morbido e arpeggio da music box; al finale, fanfara gentile e campanellini. Lo sblocco audio è ridondante — <code>resume()</code> esplicito dentro il gesto dell’utente, buffer silenzioso per le webview iOS e <code>navigator.audioSession.type = "playback"</code> dove disponibile, così suona anche col tasto silenzioso dell’iPhone. Nessun file audio, nessun copyright.</li>
+        <li><strong>Web Crypto API</strong> per la password (dettagli nella sezione 04).</li>
+        <li><strong>Download PNG</strong>: la scena viene ridisegnata su un canvas fuori schermo a 1080×1920 (formato sfondo telefono) e salvata come immagine.</li>
+        <li><strong>Risoluzione controllata</strong>: il canvas si adatta allo schermo con un tetto sul devicePixelRatio, così il telefono non scalda e la batteria non crolla.</li>
+      </ul>
+    </section>
+
+    <section class="block">
+      <h3><span class="num">04</span>La password, onestamente</h3>
+      <p>
+        Su GitHub Pages non esiste un vero login. Il modo serio per fare un cancello riservato è
+        <strong>cifrare il contenuto</strong>, non controllare una stringa in JavaScript:
+      </p>
+      <ul>
+        <li>Il messaggio finale (e la logica dell’esperienza, se vuoi) viene cifrato con <strong>AES-GCM</strong> prima della pubblicazione.</li>
+        <li>La chiave si deriva dalla password con <strong>PBKDF2</strong> (SHA-256, almeno 210.000 iterazioni, sale casuale).</li>
+        <li>Chi apre il sorgente vede solo dati cifrati: senza password non legge nulla.</li>
+        <li>Password sbagliata = decifratura fallita = messaggio gentile, nessun indizio.</li>
+      </ul>
+      <p>
+        <strong>Limiti veri, da sapere prima:</strong> non ci sono rate limit né blocchi; chi scarica i file può
+        provare password offline all’infinito. Con una <strong>frase lunga e non ovvia</strong> (4–5 parole) è
+        più che sufficiente per un regalo al team, ma <strong>non usarlo mai per dati sensibili</strong>.
+        Link e password vanno condivisi su canali separati.
+      </p>
+    </section>
+
+    <section class="block">
+      <h3><span class="num">05</span>Accessibilità e dettagli che contano</h3>
+      <ul>
+        <li><strong>Telefono prima di tutto</strong>: bersagli toccabili grandi, niente scroll orizzontale, controlli raggiungibili col pollice.</li>
+        <li><strong>Tastiera</strong>: Invio o Spazio accende una luce anche senza mouse o touch.</li>
+        <li><strong><code>prefers-reduced-motion</code></strong>: neve e aurora si fermano, la transizione finale diventa quasi istantanea.</li>
+        <li><strong>Audio prima di tutto, impossibile da mancare</strong>: all’ingresso un pannello centrale chiede di attivare l’audio prima di toccare il cielo, spiega che senza si perde metà dell’esperienza e ricorda su iPhone di controllare silenzioso e volume. Il cielo resta inattivo finché non si sceglie (toccarlo fa solo pulsare l’invito); in alternativa si può continuare senza audio in modo esplicito. All’attivazione, un arpeggio di conferma e l’etichetta «Audio attivo — ora tocca il cielo». Il pulsante in alto resta per accendere/spegnere in seguito, e a ogni «Ricomincia» con audio spento il pannello ricompare.</li>
+        <li><strong>Testi generici</strong>: nessun nome di azienda o persona, nessun logo. Solo il grazie e l’augurio.</li>
+      </ul>
+    </section>
+
+    <section class="block">
+      <h3><span class="num">06</span>Pubblicazione su GitHub Pages</h3>
+      <ol>
+        <li>Crea un repository (anche pubblico: il contenuto è cifrato) e carica i file nella radice.</li>
+        <li>In <strong>Settings → Pages</strong>, scegli il branch principale e la cartella <code>/ (root)</code>.</li>
+        <li>Aspetta il deploy e apri l’indirizzo <code>https://tuo-utente.github.io/nome-repo/</code>.</li>
+        <li>Prova da telefono: password, tocchi, suono, finale, download dello sfondo.</li>
+        <li>Manda il link al team e la password su un canale separato.</li>
+      </ol>
+    </section>
+
+    <section class="block" id="prompt">
+      <h3><span class="num">07</span>Il prompt completo</h3>
+      <p>
+        Questo è il prompt da incollare nel tuo agente di coding quando ti metti al computer.
+        Sostituisci i segnaposto tra parentesi quadre (password e messaggio) prima di inviarlo,
+        oppure lascia che te li chieda. È autosufficiente: contiene idea, vincoli, specifica
+        tecnica e criteri di accettazione.
+      </p>
+      <pre class="prompt" id="promptText">PROMPT — «Una notte, mille luci»
+Landing natalizia interattiva per GitHub Pages
+
+RUOLO E OBIETTIVO
+Sei uno sviluppatore front-end esperto. Costruisci una landing page
+natalizia interattiva chiamata «Una notte, mille luci»: un regalo
+virtuale di ringraziamento per un team di lavoro. Deve essere
+elegante, emozionante e funzionare benissimo da telefono.
+
+CONTESTO E VINCOLI DI CONTENUTO
+- Contenuto completamente generico: NESSUN nome di azienda o di
+  persona, NESSUN logo, NESSUN riferimento interno, NESSUN dato
+  personale.
+- NESSUN asset protetto da copyright: niente immagini, font o file
+  audio di terzi. Tutto ciò che si vede e si sente è generato via
+  codice (canvas + Web Audio).
+- Tono: caldo, sobrio, natalizio senza essere infantile.
+
+STACK E VINCOLI TECNICI
+- Sito 100% statico per GitHub Pages: HTML, CSS e JavaScript
+  vanilla. Niente backend, database, build step o dipendenze
+  esterne (niente CDN, niente framework).
+- Struttura: index.html, styles.css, app.js (accettabile anche un
+  unico index.html con tutto inline, se lo dichiari).
+- Deve funzionare aprendo i file da un server statico qualsiasi e
+  su GitHub Pages con HTTPS.
+
+PASSWORD (CANCELLO RISERVATO)
+- La pagina si apre su uno schermo quasi nero che chiede una
+  password. Password da usare: [SCEGLI UNA FRASE LUNGA, 4-5 PAROLE].
+- NON fare un semplice controllo di stringa in JavaScript.
+  Il contenuto dell'esperienza (almeno il messaggio finale) deve
+  essere cifrato con AES-GCM tramite Web Crypto API; la chiave si
+  deriva dalla password con PBKDF2 (SHA-256, almeno 210.000
+  iterazioni, sale casuale generato in fase di preparazione).
+- Nel repository devono finire solo i dati cifrati, mai la password
+  in chiaro né il messaggio in chiaro. Includi uno script o una
+  pagina locale di preparazione per generare il blocco cifrato a
+  partire da password e messaggio, da NON pubblicare.
+- Password sbagliata: messaggio gentile («Questa luce non si
+  accende. Riprova.»), nessun indizio, nessun limite artificiale
+  dichiarato come sicurezza.
+- Documenta onestamente i limiti: su un sito statico non esistono
+  rate limit; una password debole è attaccabile offline. Va bene
+  per un regalo riservato, non per dati sensibili.
+
+L'ESPERIENZA, PASSO PASSO
+1. Cancello password su fondo quasi nero, con una sola luce tenue
+   e il titolo «Una notte, mille luci».
+2. Dopo l'ingresso: cielo notturno profondo, aurora boreale tenue
+   e animata lentamente, neve leggera, luna crescente, colline
+   scure con abeti in silhouette. Al centro, una frase:
+   «Tocca il cielo», con il sottotitolo «Ogni tocco accende una
+   luce e una nota. Accendine diciotto e guarda cosa succede.»
+3. PRIMA di poter toccare il cielo, un pannello centrale e ben
+   visibile chiede di attivare l'audio: spiega che ogni luce
+   suona come un carillon e che senza audio si perde metà
+   dell'esperienza, e ricorda su iPhone di controllare che il
+   silenzioso sia spento e di alzare il volume. Pulsante grande
+   «Attiva l'audio e inizia» e alternativa esplicita «Continua
+   senza audio». Il cielo resta inattivo finché l'utente non
+   sceglie: toccarlo prima fa solo pulsare il pannello, nessuna
+   luce si accende in silenzio per distrazione. All'attivazione,
+   un piccolo arpeggio di conferma e un'etichetta «Audio attivo,
+   ora tocca il cielo». A ogni «Ricomincia» con l'audio spento
+   o saltato, il pannello ricompare prima del primo tocco.
+4. Ogni tocco o clic accende una stella luminosa nel punto
+   toccato, con un piccolo bagliore e una nota musicale dolce.
+   Trascinando il dito o il mouse si accendono altre luci a
+   distanza regolare. Le luci si collegano in ordine con linee
+   sottili, formando la costellazione personale del visitatore.
+5. Un indicatore discreto mostra il progresso («7 di 18 luci»).
+6. Alla diciottesima luce, dopo una breve pausa, le stelle
+   migrano dolcemente (circa 2,4 secondi, easing morbido) e si
+   dispongono a formare un albero di Natale stilizzato fatto di
+   luci, con una stella dorata più grande e pulsante in cima,
+   una sagoma tenue dell'albero dietro e una ghirlanda luminosa.
+   Accompagna con un piccolo arpeggio ascendente.
+7. Compare il messaggio finale:
+   «Grazie per aver acceso quest'anno. Buon Natale.»
+   con una riga secondaria: «Che il prossimo anno trovi sempre
+   una luce accesa, anche nelle notti più lunghe.»
+   [MODIFICA PURE IL MESSAGGIO, RESTANDO GENERICO]
+8. Dopo il finale, la pagina resta viva e toccare ancora il
+   cielo deve valere la pena, non essere un effetto a vuoto:
+   una call to action gialla, luminosa e lampeggiante sotto il
+   messaggio lo dice in chiaro («Non è finita: tocca ancora lo schermo. Dove
+   vuoi, un tocco alla volta: ogni tocco ti regala una frase
+   d'augurio. Ce ne sono 12 da scoprire.») e si aggiorna a
+   ogni frase ricevuta («Continua a toccare lo schermo: hai
+   ricevuto 3 frasi su 12…», fino a «Hai ricevuto tutte le 12
+   frasi»); ogni tocco fa rispondere l'albero — un'onda
+   di luce ravviva le luci in ordine di distanza dal tocco,
+   anelli si allargano dal punto toccato, una cometa sale in
+   arco verso la stella in cima e la fa scintillare, l'aurora
+   si ravviva per qualche secondo e due nuovi ornamenti
+   colorati restano accesi tra i rami (compresi nello sfondo
+   PNG). A ogni tocco compare anche un augurio in bella
+   tipografia vicino al dito: dodici in tutto (Serenità,
+   Salute, Gioia, Amore, Pace, Fortuna, Speranza, Famiglia,
+   Sogni, Gratitudine, Meraviglia, Luce), contati
+   nell'indicatore in alto («3 di 12 auguri accesi»); al
+   dodicesimo, un piccolo gran finale — scintille su tutto
+   l'albero, accordo pieno, campanellini e la frase «Che
+   siano tutti tuoi.». La musica sale in arpeggio sulle note
+   dell'accordo in corso, dal registro del tocco verso l'alto,
+   come la luce verso la cima. Tocchi rapidissimi non devono
+   impastare il suono. Pulsanti sempre disponibili:
+   «Ricomincia» (azzera anche auguri e ornamenti), «Scarica
+   sfondo PNG», suono on/off. Anche da tastiera (Invio o
+   Spazio) le luci devono rispondere allo stesso modo.
+
+AUDIO
+- Tutto generato con Web Audio API, nessun file audio. Un giro
+  armonico caldo in sottofondo (per esempio Do9, La minore 9,
+  Fa9, Sol add9, accordi lenti in crossfade): le note dei tocchi
+  pescano sempre dall'accordo in corso, così qualunque
+  combinazione suona in armonia con l'accompagnamento.
+- L'altezza del tocco sceglie la nota tra quelle dell'accordo
+  (più in alto = più acuta); la posizione orizzontale la sposta
+  nel campo stereo.
+- Timbro da celesta/carillon: armoniche con decadimento
+  indipendente (le acute svaniscono prima) e un filo di rumore
+  filtrato per l'attacco del martelletto, così si sente bene
+  anche dallo speaker di un telefono. Riverbero a convoluzione
+  con impulso generato via codice ed eco ritmica sulle sole
+  note; compressore gentile in uscita.
+- Accompagnamento: pad d'archi (voci detunate in un passa-basso
+  che respira lentamente), basso morbido sulla tonica e un
+  arpeggio sommesso da music box sulle note dell'accordo, con
+  micro-variazioni di tempo e volume. Al finale: piccola
+  fanfara ascendente, accordo pieno e campanellini.
+- Sblocco robusto, è il punto dove queste pagine di solito
+  falliscono in silenzio: crea e riprendi l'AudioContext dentro
+  il gesto dell'utente (resume() esplicito a ogni interazione,
+  anche su touchend), riproduci un buffer silenzioso per le
+  webview iOS e imposta navigator.audioSession.type = "playback"
+  se disponibile, così suona anche col tasto silenzioso attivo.
+- La scelta audio viene PRIMA dell'esperienza, mai di nascosto:
+  il pannello centrale del passo 3 è l'unico modo per iniziare
+  (attiva l'audio, oppure continua senza in modo esplicito) e i
+  tocchi sul cielo non devono mai accendere l'audio a chi l'ha
+  saltato, né accendere luci a chi non ha ancora scelto. Resta
+  anche un pulsante audio in alto con etichetta di stato
+  («Attiva audio» / «Audio attivo» / «Audio spento») per
+  accendere e spegnere in seguito: il primo tocco lo accende e
+  fa sentire un piccolo arpeggio, non lo silenzia. Stato
+  ricordato solo in memoria.
+
+DOWNLOAD SFONDO
+- Il pulsante «Scarica sfondo PNG» ridisegna la scena su un
+  canvas fuori schermo a 1080x1920 e la scarica come PNG,
+  includendo il messaggio finale se la costellazione è completa.
+  Ogni visitatore ottiene così la propria immagine unica.
+
+DETTAGLI VISIVI
+- Palette: blu notte profondo, bianco caldo, oro tenue per le
+  luci e gli accenti, verde acqua appena accennato per l'aurora.
+- Tipografia elegante con grazie per i titoli (font di sistema
+  serif va bene; se usi un web font, deve essere libero e il
+  sito deve restare bello anche se non si carica).
+- Niente emoji come icone: usa piccole icone SVG inline.
+- Animazioni lente e morbide; niente effetti frenetici.
+
+ACCESSIBILITÀ E PERFORMANCE
+- Layout responsive senza scroll orizzontale; bersagli toccabili
+  di almeno 44px; controlli raggiungibili col pollice su mobile.
+- Tastiera: Invio o Spazio accende una luce; focus visibile;
+  progresso annunciato con aria-live.
+- Rispetta prefers-reduced-motion: neve e aurora ferme o quasi,
+  transizione finale quasi istantanea.
+- Canvas con devicePixelRatio limitato (max 2) per non scaldare
+  il telefono; animazioni con requestAnimationFrame; pausa
+  quando la scheda è nascosta.
+
+CRITERI DI ACCETTAZIONE
+- Da telefono e da desktop: password corretta entra, password
+  sbagliata non rivela nulla; prima del primo tocco il pannello
+  audio è ben visibile e il cielo resta inattivo finché non si
+  sceglie (su iPhone, promemoria silenzioso e volume); 18 tocchi
+  completano l'albero;
+  il messaggio finale compare; toccando ancora, le luci
+  rispondono a onda, gli ornamenti restano accesi e gli
+  auguri avanzano fino al gran finale del dodicesimo; lo
+  sfondo PNG si scarica e si apre; ricomincia azzera tutto,
+  auguri compresi; il suono si spegne e riaccende.
+- Nel sorgente pubblicato non compaiono password né messaggio
+  in chiaro.
+- Nessuna richiesta di rete verso domini esterni.
+- Nessun errore in console.
+
+CONSEGNA
+- Codice completo e commentato nei punti chiave.
+- Istruzioni brevi per: generare il blocco cifrato con la mia
+  password, pubblicare su GitHub Pages (Settings, Pages, branch
+  principale, cartella root), cambiare password e messaggio in
+  futuro.
+- Un elenco onesto dei limiti della soluzione.</pre>
+      <div class="doc-actions">
+        <button class="btn primary" type="button" id="copyPromptBtn2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          <span id="copyPromptLabel2">Copia il prompt completo</span>
+        </button>
+        <button class="btn" type="button" id="downloadPromptBtn2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4.5 20h15"/>
+          </svg>
+          Scarica prompt (.md)
+        </button>
+      </div>
+    </section>
+
+    <p class="closing">Nessun nome, nessun logo, nessun dato personale.<br />Solo luce, neve e un grazie.</p>
+  </div>
+</article>
+
+<script>
+(function(){
+  "use strict";
+
+  // Salt, IV e payload cifrato. La password non sta nel sorgente:
+  // per cambiarla, node tools/prepara.mjs (vedi README).
+  var GATE = {
+    iterations: 210000,
+    salt: "8tulkDmzAaspxABpMw2qNw==",
+    iv: "pz/i6yF8rTbrAXIl",
+    data: "pv0dNTMc2jNfhnw5msrsst8hhnYp3IyPbGKxTYvuLHjOHVaPxkkChvU6plFoJT7rt2GJ+NnrBCkT2OztgzvB16/52VYj1TaI/NaD4koFAe7DxwjkGQeZwidBrzH9tO6wU0egG0MLK9UznsqYDD71wAO00d4NGvXbn5Dpcj31tIQXgRvHgcpYLABizW+uEHvE9Shj0kkwzQizyEBh7c2DrgktnD37hW+K5Sl6BFwg8W+pPS2WGCIYfZnhz8WE/aFyfoZZ5a5LGXNMM/VM0Xv0UsKypCpkMna98TAEIryNRAwjN/hS46fWKFAqe6P5bJDq2Tj6PeHc1x1ZNZo4Trg3X9MZGb4iezjOJmeXfh12LRYl3oU1i/rLc0PkMW9Ryh2tqxCJEVG3o/31E3Yk2yG1o3gaf0Zpq+/zDIQQ9fstgO959l9o+ioGnVUEhlrVRJbF5Atwxrq393HrpMLbYtglvMbb8mPFgSsmr3Ooji+Ny1Cg0q9YD/v3Pb9hv6YcdlPn5HxT2AeqVZmStvFBWmgvcW+DRFXT5w8ptFPRDnkWcHY9OmYYjYw9YQdcez4CTqW8dvo1iNyGJGoIrxXfdA/GmSs0NDnw8/kO8cQHu6J5IuVW689byxpqBiI3gky5tgJXpJeyvzwWjBQT28fQJOyVbAFSJdTiIpOyFPKyTdMgTJ9OgI6+e2mHA+L29vN1cE4CjfX1po/1"
+  };
+
+  var TARGET = 18;
+  var stage = document.getElementById("stage");
+  var canvas = document.getElementById("sky");
+  var ctx = canvas.getContext("2d");
+  var progressText = document.getElementById("progressText");
+  var gateEl = document.getElementById("audioGate");
+  var gateTitle = document.getElementById("gateTitle");
+  var gateText = document.getElementById("gateText");
+  var gateBtn = document.getElementById("audioGateBtn");
+  var gateBtnLabel = document.getElementById("gateBtnLabel");
+  var gateStatus = document.getElementById("gateStatus");
+  var audioReady = document.getElementById("audioReady");
+  var audioReadyText = document.getElementById("audioReadyText");
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var W = 0, H = 0, DPR = 1;
+  var phase = "idle"; // idle | collecting | full | transition | complete
+  var stars = [];     // {cx, cy, fromX, fromY, tx, ty, tree, color, r, phase, born}
+  var bursts = [];    // {x, y, vx, vy, life, maxLife, color, r}
+  var snow = [];      // {x, y, r, speed, drift, phase}
+  var bgStars = [];   // {x, y, r, phase, speed}
+  var pines = [];     // {x, y, s, layer}
+  var transitionStart = 0;
+  var treeAlpha = 0;
+  var meteor = null;
+  var nextMeteor = performance.now() + 5000;
+  var dragging = false;
+  var lastDrag = null;
+  var keyboardCount = 0;
+
+  // Dopo il finale: ogni tocco fa rispondere l'albero e accende un
+  // augurio. Onde, comete verso la stella in cima, ornamenti che
+  // restano accesi e dodici parole, con un gran finale all'ultima.
+  var wishEl = document.getElementById("wish");
+  var finalCta = document.getElementById("finalCta");
+  var finalCtaTitle = document.getElementById("finalCtaTitle");
+  var finalCtaSub = document.getElementById("finalCtaSub");
+  var WISHES = [];
+  var sealed = null;
+  var wishCount = 0;
+  var ornaments = []; // {u, v, color, phase, born, flareAt}
+  var ripples = [];   // {x, y, start, color}
+  var comets = [];    // {x0, y0, x1, y1, start, dur, color}
+  var auroraBoost = 0;
+  var lastResponseAt = 0;
+  var ORNAMENT_COLORS = ["#f2c879", "#ff9d9d", "#cfe4ff", "#9fe8c9", "#ffe3ec", "#fff6e0"];
+  // Posizioni dentro la sagoma dell'albero (coordinate unitarie).
+  var ORNAMENT_POINTS = [
+    [0.46, 0.27], [0.55, 0.27],
+    [0.40, 0.34], [0.50, 0.34], [0.60, 0.34],
+    [0.36, 0.40], [0.46, 0.40], [0.56, 0.40], [0.65, 0.40],
+    [0.32, 0.47], [0.43, 0.47], [0.54, 0.47], [0.64, 0.47], [0.71, 0.47],
+    [0.28, 0.54], [0.39, 0.54], [0.50, 0.54], [0.61, 0.54], [0.72, 0.54],
+    [0.24, 0.61], [0.35, 0.61], [0.46, 0.61], [0.57, 0.61], [0.68, 0.61], [0.76, 0.61]
+  ];
+
+  var PALETTE = ["#fff6e0", "#f2c879", "#cfe4ff", "#ffe3ec", "#ffffff"];
+
+  // Tree layout in a unit box (x: 0..1, y: 0..1). 18 points.
+  var TREE_POINTS = [
+    [0.50, 0.14],
+    [0.50, 0.24],
+    [0.38, 0.32], [0.62, 0.32],
+    [0.30, 0.42], [0.50, 0.42], [0.70, 0.42],
+    [0.24, 0.52], [0.42, 0.52], [0.58, 0.52], [0.76, 0.52],
+    [0.18, 0.63], [0.34, 0.63], [0.50, 0.63], [0.66, 0.63], [0.82, 0.63],
+    [0.46, 0.73], [0.54, 0.73]
+  ];
+
+  function treeBox(w, h){
+    var bw = Math.min(w * 0.88, h * 0.55);
+    var bh = h * 0.78;
+    return { cx: w / 2, top: h * 0.02, w: bw, h: bh };
+  }
+  function treeXY(box, p){
+    return [box.cx + (p[0] - 0.5) * box.w, box.top + p[1] * box.h];
+  }
+
+  /* ---------- scenery generation ---------- */
+  function buildScenery(){
+    var i;
+    bgStars = [];
+    var n = Math.round(Math.min(220, Math.max(90, (W * H) / 9000)));
+    for (i = 0; i < n; i++){
+      bgStars.push({
+        x: Math.random(), y: Math.pow(Math.random(), 1.35) * 0.92,
+        r: 0.5 + Math.random() * 1.3,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.4 + Math.random() * 1.1
+      });
+    }
+    snow = [];
+    var flakes = reduced ? 0 : Math.round(Math.min(110, Math.max(40, W / 9)));
+    for (i = 0; i < flakes; i++){
+      snow.push({
+        x: Math.random() * W, y: Math.random() * H,
+        r: 0.8 + Math.random() * 2.1,
+        speed: 14 + Math.random() * 30,
+        drift: 6 + Math.random() * 16,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+    pines = [];
+    var layers = [
+      { base: 0.905, count: 16, sMin: 0.5, sMax: 0.95 },
+      { base: 0.965, count: 12, sMin: 0.8, sMax: 1.5 }
+    ];
+    layers.forEach(function(layer, li){
+      for (var j = 0; j < layer.count; j++){
+        pines.push({
+          x: (j + Math.random() * 0.8) / layer.count,
+          y: layer.base + (Math.random() - 0.5) * 0.012,
+          s: layer.sMin + Math.random() * (layer.sMax - layer.sMin),
+          layer: li
+        });
+      }
+    });
+  }
+
+  function resize(){
+    var rect = stage.getBoundingClientRect();
+    W = Math.max(280, rect.width);
+    H = Math.max(420, rect.height);
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    buildScenery();
+    if (phase === "complete"){
+      snapToTree();
+    }
+  }
+
+  function snapToTree(){
+    var box = treeBox(W, H);
+    stars.forEach(function(s){
+      if (!s.tree) return;
+      var p = treeXY(box, s.tree);
+      s.cx = p[0] / W; s.cy = p[1] / H;
+    });
+  }
+
+  /* ---------- audio ----------
+     Tutto generato con Web Audio: celesta a ogni tocco (note sempre
+     nell'accordo in corso, stereo, riverbero ed eco) e un
+     accompagnamento d'archi, basso e music box che parte alla prima
+     interazione. Lo sblocco è
+     volutamente ridondante (resume esplicito, buffer silenzioso,
+     audioSession "playback") perché su iPhone e nelle webview il
+     contesto nasce spesso sospeso o mutato dal tasto silenzioso. */
+  var audioCtx = null, master = null, padGain = null;
+  var verb = null, echoSend = null, noiseBuffer = null;
+  var muted = false, audioStarted = false, padStep = 0, padTimer = null;
+  var activeVoices = 0;
+  // Cancello audio: finché è armato, il cielo non si accende.
+  // Si disarma solo con una scelta esplicita (attiva o continua
+  // senza audio) e si riarma a ogni "Ricomincia" se l'audio è spento.
+  var audioGateArmed = true, audioSkipped = false;
+  var gateHideTimer = null, gateNudgeTimer = null, readyTimer = null;
+
+  // Giro armonico caldo. Ogni accordo porta con sé le note "giuste"
+  // per la melodia: i tocchi pescano sempre da lì, così qualunque
+  // combinazione suona in armonia con l'accompagnamento del momento.
+  var PAD_CHORDS = [
+    { root: 130.81, // Do maggiore 9
+      pad: [164.81, 196.00, 246.94, 293.66],
+      tones: [392.00, 523.25, 587.33, 659.25, 783.99, 987.77, 1174.66] },
+    { root: 110.00, // La minore 9
+      pad: [130.81, 164.81, 196.00, 246.94],
+      tones: [440.00, 523.25, 587.33, 659.25, 783.99, 987.77, 1174.66] },
+    { root: 87.31, // Fa maggiore 9
+      pad: [110.00, 130.81, 164.81, 196.00],
+      tones: [349.23, 440.00, 523.25, 659.25, 783.99, 880.00, 1046.50] },
+    { root: 98.00, // Sol add9
+      pad: [146.83, 196.00, 220.00, 293.66],
+      tones: [392.00, 440.00, 493.88, 587.33, 659.25, 783.99, 987.77] }
+  ];
+  function currentChord(){
+    var i = (padStep - 1) % PAD_CHORDS.length;
+    if (i < 0) i += PAD_CHORDS.length;
+    return PAD_CHORDS[i];
+  }
+
+  function resumeAudio(){
+    if (!audioCtx) return;
+    if (audioCtx.state === "suspended" || audioCtx.state === "interrupted"){
+      var p = audioCtx.resume();
+      if (p && p.catch) p.catch(function(){ /* riproverà al prossimo tocco */ });
+    }
+  }
+
+  function ensureAudio(){
+    // Su iOS fa suonare la pagina anche col tasto silenzioso attivo.
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = "playback";
+    } catch (err) { /* API non disponibile: si va avanti comunque */ }
+
+    if (!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      audioCtx = new AC();
+
+      // Compressore gentile in uscita: tiene insieme note, riverbero
+      // e pad senza schiacciarli.
+      var comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 20;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.28;
+      comp.connect(audioCtx.destination);
+
+      master = audioCtx.createGain();
+      master.gain.value = muted ? 0 : 0.9;
+      master.connect(comp);
+
+      // Rumore bianco riutilizzabile: attacco del martelletto,
+      // campanellini e impulso del riverbero.
+      noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+      var noiseData = noiseBuffer.getChannelData(0);
+      for (var n = 0; n < noiseData.length; n++) noiseData[n] = Math.random() * 2 - 1;
+
+      // Riverbero a convoluzione con impulso generato: una sala
+      // calda e morbida, senza nessun file audio esterno.
+      verb = audioCtx.createConvolver();
+      var verbLen = Math.floor(audioCtx.sampleRate * 2.8);
+      var impulse = audioCtx.createBuffer(2, verbLen, audioCtx.sampleRate);
+      for (var ch = 0; ch < 2; ch++){
+        var data = impulse.getChannelData(ch);
+        var smooth = 0;
+        for (var i = 0; i < verbLen; i++){
+          var decay = Math.pow(1 - i / verbLen, 2.6);
+          smooth = smooth * 0.72 + (Math.random() * 2 - 1) * 0.28;
+          data[i] = smooth * decay;
+        }
+      }
+      verb.buffer = impulse;
+      var verbGain = audioCtx.createGain();
+      verbGain.gain.value = 0.55;
+      verb.connect(verbGain);
+      verbGain.connect(master); // dal master: il silenziamento spegne tutto
+
+      // Eco ritmica solo sulle note (non sul pad): ripetizioni
+      // sempre più scure, come in una valle innevata.
+      echoSend = audioCtx.createGain();
+      echoSend.gain.value = 0.32;
+      var delay = audioCtx.createDelay(1);
+      delay.delayTime.value = 0.31;
+      var feedback = audioCtx.createGain();
+      feedback.gain.value = 0.34;
+      var dampen = audioCtx.createBiquadFilter();
+      dampen.type = "lowpass";
+      dampen.frequency.value = 1600;
+      var wet = audioCtx.createGain();
+      wet.gain.value = 0.5;
+      echoSend.connect(delay);
+      delay.connect(dampen);
+      dampen.connect(feedback);
+      feedback.connect(delay);
+      delay.connect(wet);
+      wet.connect(master);
+      wet.connect(verb);
+
+      padGain = audioCtx.createGain();
+      padGain.gain.value = 0.9;
+      padGain.connect(master);
+      var padVerb = audioCtx.createGain();
+      padVerb.gain.value = 0.35;
+      padGain.connect(padVerb);
+      padVerb.connect(verb);
+
+      // Buffer silenzioso: sblocca l'audio sulle vecchie webview iOS.
+      var unlock = audioCtx.createBufferSource();
+      unlock.buffer = audioCtx.createBuffer(1, 1, 22050);
+      unlock.connect(audioCtx.destination);
+      unlock.start(0);
+    }
+    resumeAudio();
+    if (!audioStarted){
+      audioStarted = true;
+      startPad();
+      updateSoundBtn();
+    }
+    return true;
+  }
+
+  // Nota da celesta/carillon: ogni armonica ha il suo decadimento
+  // (le acute svaniscono prima, come in uno strumento vero), un
+  // pizzico di rumore per l'attacco del martelletto, posizione
+  // stereo secondo il punto toccato, riverbero ed eco in mandata.
+  function playNote(freq, when, dur, vol, pan){
+    if (!audioCtx || muted) return;
+    resumeAudio();
+    dur = dur || 2.6;
+    vol = vol || 0.5;
+    if (activeVoices > 16) vol *= 0.55; // trascinamenti fitti: niente fango
+    activeVoices++;
+    setTimeout(function(){ activeVoices--; }, (dur + (when || 0)) * 1000);
+    var t = audioCtx.currentTime + (when || 0) + 0.01;
+
+    var out = audioCtx.createGain();
+    out.gain.value = 1;
+    var dest = out;
+    if (audioCtx.createStereoPanner){
+      var panner = audioCtx.createStereoPanner();
+      panner.pan.value = Math.max(-0.75, Math.min(0.75, pan || 0));
+      out.connect(panner);
+      dest = panner;
+    }
+    dest.connect(master);
+    var verbSend = audioCtx.createGain();
+    verbSend.gain.value = 0.5;
+    dest.connect(verbSend);
+    verbSend.connect(verb);
+    dest.connect(echoSend);
+
+    var partials = [
+      { mult: 1,    type: "sine",     level: 1,    decay: 1 },
+      { mult: 1,    type: "triangle", level: 0.16, decay: 0.7 },
+      { mult: 2,    type: "sine",     level: 0.34, decay: 0.5 },
+      { mult: 3.01, type: "sine",     level: 0.11, decay: 0.32 },
+      { mult: 4.16, type: "sine",     level: 0.055, decay: 0.2 },
+      { mult: 5.43, type: "sine",     level: 0.028, decay: 0.13 }
+    ];
+    partials.forEach(function(part){
+      var osc = audioCtx.createOscillator();
+      osc.type = part.type;
+      osc.frequency.value = freq * part.mult;
+      var g = audioCtx.createGain();
+      var peak = Math.max(0.0002, vol * part.level);
+      var end = t + Math.max(0.12, dur * part.decay);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(peak * 0.35, t + Math.min(0.5, dur * part.decay * 0.4));
+      g.gain.exponentialRampToValueAtTime(0.0001, end);
+      osc.connect(g);
+      g.connect(out);
+      osc.start(t);
+      osc.stop(end + 0.05);
+    });
+
+    // Attacco: brevissimo soffio filtrato, dà presenza sul telefono.
+    if (noiseBuffer && vol > 0.09){
+      var src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      src.playbackRate.value = 1.5;
+      var bp = audioCtx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = Math.min(7000, freq * 3);
+      bp.Q.value = 6;
+      var ng = audioCtx.createGain();
+      ng.gain.setValueAtTime(vol * 0.10, t);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+      src.connect(bp);
+      bp.connect(ng);
+      ng.connect(out);
+      src.start(t, Math.random() * 0.5);
+      src.stop(t + 0.06);
+    }
+  }
+
+  // L'altezza del tocco sceglie la nota tra quelle dell'accordo in
+  // corso: più in alto tocchi, più acuta suona, sempre in armonia.
+  function noteForY(y){
+    var tones = currentChord().tones;
+    var idx = Math.round((1 - Math.max(0, Math.min(1, y))) * (tones.length - 1));
+    return tones[idx];
+  }
+
+  // Campanellini da slitta: scintille acute e brevissime, solo per
+  // i momenti speciali (finale), mai in sottofondo continuo.
+  function playBells(when, count){
+    if (!audioCtx || muted || !noiseBuffer) return;
+    var t0 = audioCtx.currentTime + (when || 0);
+    for (var i = 0; i < count; i++){
+      var t = t0 + i * 0.085 + Math.random() * 0.02;
+      var src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      src.playbackRate.value = 2.2;
+      var hp = audioCtx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 6200;
+      var g = audioCtx.createGain();
+      var peak = 0.05 * (1 - i / (count * 1.6));
+      g.gain.setValueAtTime(peak, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+      src.connect(hp);
+      hp.connect(g);
+      if (audioCtx.createStereoPanner){
+        var panner = audioCtx.createStereoPanner();
+        panner.pan.value = Math.random() * 1.2 - 0.6;
+        g.connect(panner);
+        panner.connect(master);
+        panner.connect(verb);
+      } else {
+        g.connect(master);
+      }
+      src.start(t, Math.random() * 0.5);
+      src.stop(t + 0.12);
+    }
+  }
+
+  // Accompagnamento: pad d'archi in crossfade (seghe detunate in un
+  // passa-basso che respira lentamente), basso morbido sulla tonica
+  // e un arpeggio da music box che ricama sulle note dell'accordo.
+  function schedulePadChord(){
+    if (!audioCtx) return;
+    var chord = PAD_CHORDS[padStep % PAD_CHORDS.length];
+    padStep++;
+    var t = audioCtx.currentTime + 0.05;
+    var life = 9.5; // 2,5s di attacco, tenuta, 2,5s di rilascio
+
+    var filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 720;
+    filter.Q.value = 0.4;
+    filter.connect(padGain);
+    // Il filtro respira: l'accordo si apre e si chiude piano piano.
+    var lfo = audioCtx.createOscillator();
+    lfo.frequency.value = 0.07;
+    var lfoGain = audioCtx.createGain();
+    lfoGain.gain.value = 190;
+    lfo.connect(lfoGain);
+    lfoGain.connect(filter.frequency);
+    lfo.start(t);
+    lfo.stop(t + life + 0.1);
+
+    function swell(osc, peak){
+      var g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + 2.5);
+      g.gain.setValueAtTime(peak, t + life - 2.5);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + life);
+      osc.connect(g);
+      g.connect(filter);
+      osc.start(t);
+      osc.stop(t + life + 0.1);
+    }
+    chord.pad.forEach(function(freq){
+      [-6, 6].forEach(function(detune){ // archi: due voci appena scordate
+        var osc = audioCtx.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.value = freq;
+        osc.detune.value = detune;
+        swell(osc, 0.011);
+      });
+      var body = audioCtx.createOscillator(); // corpo caldo sotto gli archi
+      body.type = "sine";
+      body.frequency.value = freq;
+      swell(body, 0.026);
+    });
+    // Basso sulla tonica, con un filo di triangolare per i telefoni.
+    [ { type: "sine", level: 0.05 }, { type: "triangle", level: 0.018 } ]
+      .forEach(function(part){
+        var osc = audioCtx.createOscillator();
+        osc.type = part.type;
+        osc.frequency.value = chord.root;
+        swell(osc, part.level);
+      });
+
+    // Arpeggio sommesso sulle note dell'accordo, con micro-variazioni
+    // di tempo e volume: sembra suonato, non programmato.
+    if (!muted){
+      var pattern = [2, 4, 5, 4, 3, 4, 6, 4];
+      pattern.forEach(function(toneIdx, i){
+        var human = (Math.random() - 0.5) * 0.05;
+        playNote(chord.tones[toneIdx], 0.7 + i * 0.82 + human, 2.6,
+          0.05 + Math.random() * 0.025, (i % 2 ? 0.35 : -0.35));
+      });
+    }
+    padTimer = setTimeout(schedulePadChord, 7000);
+  }
+  function startPad(){
+    if (padTimer || !audioCtx) return;
+    schedulePadChord();
+  }
+
+  // Il pad si abbassa quando si scorre via dal cielo (per esempio per
+  // leggere il documento), così non accompagna tutta la lettura.
+  if ("IntersectionObserver" in window){
+    new IntersectionObserver(function(entries){
+      if (!audioCtx || !padGain) return;
+      var visible = entries[0].isIntersecting;
+      padGain.gain.cancelScheduledValues(audioCtx.currentTime);
+      padGain.gain.setTargetAtTime(visible ? 0.9 : 0.0, audioCtx.currentTime, 0.6);
+    }, { threshold: 0.25 }).observe(stage);
+  }
+  document.addEventListener("visibilitychange", function(){
+    if (!document.hidden) resumeAudio();
+  });
+
+  /* ---------- interaction ---------- */
+  function setPhase(p){
+    phase = p;
+    stage.setAttribute("data-phase", p);
+  }
+  // La call to action sotto l'albero dice sempre, in chiaro, che
+  // toccando ancora lo schermo arrivano le frasi, e quante ne mancano.
+  function updateFinalCta(){
+    if (wishCount >= WISHES.length){
+      finalCta.classList.add("done");
+      finalCtaTitle.textContent = "Hai ricevuto tutte le 12 frasi";
+      finalCtaSub.textContent = "L’albero resta acceso per te: tocca ancora lo schermo per farlo brillare.";
+    } else if (wishCount > 0){
+      finalCta.classList.remove("done");
+      finalCtaTitle.textContent = "Continua a toccare lo schermo";
+      finalCtaSub.textContent = (wishCount === 1
+        ? "Hai ricevuto 1 frase su 12"
+        : "Hai ricevuto " + wishCount + " frasi su 12") +
+        ": ogni nuovo tocco te ne regala un’altra.";
+    } else {
+      finalCta.classList.remove("done");
+      finalCtaTitle.textContent = "Non è finita: tocca ancora lo schermo";
+      finalCtaSub.textContent = "Dove vuoi, un tocco alla volta: ogni tocco ti regala una frase d’augurio. Ce ne sono 12 da scoprire.";
+    }
+  }
+  function updateProgress(){
+    updateFinalCta();
+    if (phase === "complete"){
+      if (wishCount >= WISHES.length){
+        progressText.innerHTML = "<strong>Tutti gli auguri</strong> accesi";
+      } else if (wishCount > 0){
+        progressText.innerHTML = "<strong>" + wishCount + " di " + WISHES.length + "</strong> auguri accesi";
+      } else {
+        progressText.innerHTML = "<strong>Tocca ancora</strong> per le frasi";
+      }
+    } else if (stars.length === 0){
+      progressText.innerHTML = "<strong>0 di " + TARGET + "</strong> luci accese";
+    } else {
+      var left = TARGET - stars.length;
+      progressText.innerHTML = "<strong>" + stars.length + " di " + TARGET + "</strong> luci" +
+        (left > 0 ? " · ancora " + left : "");
+    }
+  }
+
+  function spawnBurst(x, y, color, count, power){
+    if (reduced) count = Math.min(count, 4);
+    for (var i = 0; i < count; i++){
+      var a = Math.random() * Math.PI * 2;
+      var v = (0.25 + Math.random() * 0.75) * (power || 46);
+      bursts.push({
+        x: x, y: y,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v - 12,
+        life: 0, maxLife: 0.7 + Math.random() * 0.7,
+        color: color, r: 0.8 + Math.random() * 1.8
+      });
+    }
+  }
+
+  function addStar(nx, ny){
+    nx = Math.max(0.03, Math.min(0.97, nx));
+    ny = Math.max(0.06, Math.min(0.85, ny));
+    // jitter if too close to an existing star, so repeated taps still spread
+    for (var i = 0; i < stars.length; i++){
+      var dx = (stars[i].cx - nx) * W, dy = (stars[i].cy - ny) * H;
+      if (dx * dx + dy * dy < 20 * 20){
+        nx += (Math.random() - 0.5) * 0.07;
+        ny += (Math.random() - 0.5) * 0.07;
+        nx = Math.max(0.03, Math.min(0.97, nx));
+        ny = Math.max(0.06, Math.min(0.85, ny));
+        break;
+      }
+    }
+    var color = PALETTE[stars.length % PALETTE.length];
+    stars.push({
+      cx: nx, cy: ny, fromX: nx, fromY: ny, tx: nx, ty: ny,
+      tree: null, color: color,
+      r: 2.2 + Math.random() * 1.4,
+      phase: Math.random() * Math.PI * 2,
+      born: performance.now()
+    });
+    spawnBurst(nx * W, ny * H, color, 10, 40);
+    playNote(noteForY(ny), 0, 2.8, 0.5, nx * 2 - 1);
+    if (phase === "idle") setPhase("collecting");
+    updateProgress();
+    if (stars.length >= TARGET){
+      setPhase("full");
+      setTimeout(startTransition, reduced ? 150 : 650);
+    }
+  }
+
+  function startTransition(){
+    if (phase !== "full") return;
+    var sorted = stars.slice().sort(function(a, b){ return a.cy - b.cy || a.cx - b.cx; });
+    var targets = TREE_POINTS.slice().sort(function(a, b){ return a[1] - b[1] || a[0] - b[0]; });
+    var box = treeBox(W, H);
+    sorted.forEach(function(s, i){
+      s.tree = targets[i];
+      var p = treeXY(box, s.tree);
+      s.fromX = s.cx; s.fromY = s.cy;
+      s.tx = p[0] / W; s.ty = p[1] / H;
+    });
+    transitionStart = performance.now();
+    setPhase("transition");
+    // Arpeggio ascendente sulle note dell'accordo in corso,
+    // da sinistra a destra come le luci che migrano.
+    var tones = currentChord().tones;
+    tones.forEach(function(freq, i){
+      playNote(freq, 0.15 + i * 0.24, 2.6, 0.24, -0.6 + (i / (tones.length - 1)) * 1.2);
+    });
+  }
+
+  function finishTransition(){
+    stars.forEach(function(s){ s.cx = s.tx; s.cy = s.ty; });
+    treeAlpha = 1;
+    setPhase("complete");
+    updateProgress();
+    var box = treeBox(W, H);
+    var apex = treeXY(box, TREE_POINTS[0]);
+    spawnBurst(apex[0], apex[1], "#f2c879", 42, 90);
+    // Fanfara gentile: salita luminosa, accordo pieno, campanellini.
+    [523.25, 659.25, 783.99, 987.77, 1174.66].forEach(function(freq, i){
+      playNote(freq, i * 0.09, 3.4, 0.34, -0.4 + i * 0.2);
+    });
+    playNote(261.63, 0.42, 4.2, 0.3, 0);
+    playNote(523.25, 0.42, 4.2, 0.26, -0.25);
+    playNote(659.25, 0.42, 4.2, 0.2, 0.25);
+    playNote(783.99, 0.42, 4.2, 0.2, 0);
+    playBells(0.35, 14);
+  }
+
+  /* ---------- dopo il finale: le luci rispondono ----------
+     Toccare ancora il cielo non è un effetto a vuoto: un'onda di
+     luce attraversa l'albero dal punto toccato, una cometa sale
+     verso la stella in cima, un nuovo ornamento resta acceso tra i
+     rami, l'aurora si ravviva e compare un augurio. Dodici auguri
+     in tutto; all'ultimo, un piccolo gran finale. La musica sale
+     in arpeggio sull'accordo in corso, come la luce verso la cima. */
+  function flareEnvelope(flareAt, now){
+    if (!flareAt) return 0;
+    var p = (now - flareAt) / 950;
+    if (p < 0 || p > 1) return 0;
+    return Math.sin(p * Math.PI);
+  }
+
+  function respondToTouch(px, py){
+    var now = performance.now();
+    var box = treeBox(W, H);
+    var apex = treeXY(box, TREE_POINTS[0]);
+    var color = ORNAMENT_COLORS[wishCount % ORNAMENT_COLORS.length];
+    var rapid = now - lastResponseAt < 260;
+    lastResponseAt = now;
+
+    // L'onda: ogni luce dell'albero si ravviva in ordine di distanza
+    // dal tocco, come un brivido che attraversa i rami.
+    stars.forEach(function(s){
+      var d = Math.hypot(s.cx * W - px, s.cy * H - py);
+      s.flareAt = now + (reduced ? 0 : d * 0.55);
+    });
+    ornaments.forEach(function(o){
+      var p = treeXY(box, [o.u, o.v]);
+      var d = Math.hypot(p[0] - px, p[1] - py);
+      o.flareAt = now + (reduced ? 0 : d * 0.55);
+    });
+
+    ripples.push({ x: px, y: py, start: now, color: color });
+    if (!reduced && !rapid){
+      comets.push({
+        x0: px, y0: py, x1: apex[0], y1: apex[1],
+        start: now, dur: 750, color: color
+      });
+      setTimeout(function(){
+        if (phase === "complete") spawnBurst(apex[0], apex[1], "#f2c879", 14, 58);
+      }, 740);
+    }
+    spawnBurst(px, py, color, rapid ? 8 : 18, 62);
+    auroraBoost = Math.min(1, auroraBoost + 0.55);
+
+    // Un ornamento nuovo resta acceso sull'albero (due per augurio,
+    // così alla fine l'albero è tutto vestito di luce).
+    for (var k = 0; k < 2; k++){
+      var idx = ornaments.length;
+      if (idx < ORNAMENT_POINTS.length){
+        ornaments.push({
+          u: ORNAMENT_POINTS[idx][0], v: ORNAMENT_POINTS[idx][1],
+          color: ORNAMENT_COLORS[idx % ORNAMENT_COLORS.length],
+          phase: Math.random() * Math.PI * 2,
+          born: now + k * 160, flareAt: 0
+        });
+      }
+    }
+
+    // L'augurio: una parola alla volta, vicino al tocco.
+    var grand = false;
+    if (wishCount < WISHES.length){
+      wishCount++;
+      grand = wishCount >= WISHES.length;
+      wishEl.textContent = grand ? (sealed ? sealed.grandWish : "") : WISHES[wishCount - 1];
+      wishEl.classList.toggle("grand", grand);
+      wishEl.style.left = Math.max(90, Math.min(W - 90, px)) + "px";
+      wishEl.style.top = Math.max(84, Math.min(H * 0.60, py - 54)) + "px";
+      wishEl.classList.remove("show");
+      void wishEl.offsetWidth;
+      wishEl.classList.add("show");
+      updateProgress();
+    }
+
+    // La musica sale verso la cima: arpeggio sull'accordo in corso,
+    // dal registro del tocco in su, con campanellini in coda.
+    if (!rapid){
+      var tones = currentChord().tones;
+      var startIdx = Math.round((1 - Math.max(0, Math.min(1, py / H))) * 2);
+      for (var i = 0; i < 5; i++){
+        playNote(tones[startIdx + i], i * 0.075, 2.8,
+          0.30 - i * 0.03, ((px / W) * 2 - 1) * (1 - i / 5));
+      }
+      playBells(0.32, grand ? 26 : 6);
+    } else {
+      playNote(noteForY(py / H), 0, 2.4, 0.34, (px / W) * 2 - 1);
+    }
+
+    if (grand){
+      // Gran finale: scintille su tutto l'albero e accordo pieno.
+      [0.24, 0.36, 0.48, 0.60].forEach(function(v, row){
+        [-0.16, 0, 0.16].forEach(function(off, col){
+          var p = treeXY(box, [0.5 + off * (0.5 + v), v]);
+          setTimeout(function(){
+            spawnBurst(p[0], p[1],
+              ORNAMENT_COLORS[(row + col) % ORNAMENT_COLORS.length], 16, 74);
+          }, (row * 3 + col) * 110);
+        });
+      });
+      spawnBurst(apex[0], apex[1], "#f2c879", 46, 96);
+      [523.25, 659.25, 783.99, 1046.50].forEach(function(freq, i){
+        playNote(freq, 0.45 + i * 0.1, 4.2, 0.26, -0.3 + i * 0.2);
+      });
+      auroraBoost = 1;
+    }
+  }
+
+  function reset(){
+    stars = [];
+    bursts = [];
+    ornaments = [];
+    ripples = [];
+    comets = [];
+    wishCount = 0;
+    auroraBoost = 0;
+    wishEl.classList.remove("show", "grand");
+    wishEl.textContent = "";
+    treeAlpha = 0;
+    keyboardCount = 0;
+    setPhase("idle");
+    updateProgress();
+    // Nuovo giro, nuova scelta: se l'audio è spento o era stato
+    // saltato, il cancello ricompare prima del primo tocco.
+    audioSkipped = false;
+    audioGateArmed = !(audioStarted && !muted);
+    hideAudioReady();
+    refreshGate();
+  }
+
+  function pointerPos(e){
+    var rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  canvas.addEventListener("pointerdown", function(e){
+    // Prima la scelta sull'audio: il cielo non si accende in silenzio
+    // per distrazione, specie su iPhone col silenzioso attivo.
+    if (gateIsVisible()){ nudgeGate(); return; }
+    gestureAudio();
+    var p = pointerPos(e);
+    if (phase === "idle" || phase === "collecting"){
+      addStar(p.x / W, p.y / H);
+      dragging = true;
+      lastDrag = p;
+      canvas.setPointerCapture(e.pointerId);
+    } else if (phase === "complete"){
+      respondToTouch(p.x, p.y);
+    }
+  });
+  canvas.addEventListener("pointermove", function(e){
+    if (!dragging || phase !== "collecting") return;
+    var p = pointerPos(e);
+    var dx = p.x - lastDrag.x, dy = p.y - lastDrag.y;
+    if (dx * dx + dy * dy > 64 * 64){
+      lastDrag = p;
+      addStar(p.x / W, p.y / H);
+    }
+  });
+  function endDrag(){ dragging = false; lastDrag = null; }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+  // Alcune webview iOS sbloccano l'audio solo a dito sollevato.
+  canvas.addEventListener("touchend", function(){
+    if (!gateIsVisible()) gestureAudio();
+  }, { passive: true });
+
+  canvas.addEventListener("keydown", function(e){
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    if (gateIsVisible()){
+      nudgeGate();
+      gateBtn.focus();
+      return;
+    }
+    gestureAudio();
+    if (phase === "idle" || phase === "collecting"){
+      // golden-angle spiral so keyboard lights spread nicely
+      var i = keyboardCount++;
+      var angle = i * 2.39996;
+      var radius = 0.08 + 0.30 * Math.sqrt((i % TARGET) / TARGET);
+      addStar(0.5 + Math.cos(angle) * radius * 1.15, 0.42 + Math.sin(angle) * radius);
+    } else if (phase === "complete"){
+      respondToTouch(W * (0.3 + Math.random() * 0.4), H * (0.18 + Math.random() * 0.3));
+    }
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", function(){
+    reset();
+  });
+
+  var soundBtn = document.getElementById("soundBtn");
+  var soundLabel = document.getElementById("soundLabel");
+  function updateSoundBtn(){
+    if (!audioStarted){
+      soundBtn.setAttribute("data-state", "idle");
+      soundBtn.setAttribute("aria-pressed", "false");
+      soundBtn.setAttribute("aria-label", "Attiva l’audio");
+      soundLabel.textContent = "Attiva audio";
+    } else if (muted){
+      soundBtn.setAttribute("data-state", "muted");
+      soundBtn.setAttribute("aria-pressed", "false");
+      soundBtn.setAttribute("aria-label", "Riattiva l’audio");
+      soundLabel.textContent = "Audio spento";
+    } else {
+      soundBtn.setAttribute("data-state", "on");
+      soundBtn.setAttribute("aria-pressed", "true");
+      soundBtn.setAttribute("aria-label", "Disattiva l’audio");
+      soundLabel.textContent = "Audio attivo";
+    }
+  }
+  /* ---------- cancello audio ----------
+     L'audio è metà dell'esperienza, ma su iPhone parte solo dopo un
+     gesto e il silenzioso può azzerarlo senza dirlo. Perciò la
+     scelta viene prima del primo tocco sul cielo, ben visibile al
+     centro: o si attiva l'audio, o si continua senza, ma consapevoli. */
+  function gateIsVisible(){
+    return phase === "idle" && audioGateArmed;
+  }
+  function refreshGate(){
+    clearTimeout(gateHideTimer);
+    if (!gateIsVisible()){
+      gateEl.hidden = true;
+      gateEl.classList.remove("leaving");
+      return;
+    }
+    if (audioStarted && muted){
+      gateTitle.textContent = "L’audio è spento";
+      gateText.innerHTML = "Riattivalo per sentire le note delle luci e la musica del finale: <strong>senza audio ti perdi metà della magia.</strong> Su iPhone, controlla che il silenzioso sia spento e alza il volume.";
+      gateBtnLabel.textContent = "Riattiva l’audio e inizia";
+    } else {
+      gateTitle.textContent = "Prima, attiva l’audio";
+      gateText.innerHTML = "Ogni luce suona come un carillon e il finale ha la sua musica: <strong>senza audio ti perdi metà della magia.</strong> Su iPhone, controlla che il silenzioso sia spento e alza il volume.";
+      gateBtnLabel.textContent = "Attiva l’audio e inizia";
+    }
+    gateEl.hidden = false;
+    // Forza il reflow così la riapparizione dopo "Ricomincia" anima.
+    void gateEl.offsetWidth;
+    gateEl.classList.remove("leaving");
+  }
+  function dismissGate(){
+    audioGateArmed = false;
+    if (gateEl.hidden) return;
+    if (reduced){
+      gateEl.hidden = true;
+      return;
+    }
+    gateEl.classList.add("leaving");
+    clearTimeout(gateHideTimer);
+    gateHideTimer = setTimeout(function(){ gateEl.hidden = true; }, 600);
+  }
+  function nudgeGate(){
+    gateStatus.textContent = "Prima attiva l’audio con il pulsante al centro, oppure scegli di continuare senza audio.";
+    gateEl.classList.remove("nudge");
+    void gateEl.offsetWidth;
+    gateEl.classList.add("nudge");
+    clearTimeout(gateNudgeTimer);
+    gateNudgeTimer = setTimeout(function(){ gateEl.classList.remove("nudge"); }, 650);
+  }
+  function showAudioReady(text){
+    if (phase !== "idle") return;
+    audioReadyText.textContent = text;
+    audioReady.hidden = false;
+    audioReady.classList.remove("fade");
+    clearTimeout(readyTimer);
+    readyTimer = setTimeout(function(){
+      audioReady.classList.add("fade");
+      readyTimer = setTimeout(function(){ audioReady.hidden = true; }, 650);
+    }, 4200);
+  }
+  function hideAudioReady(){
+    clearTimeout(readyTimer);
+    audioReady.hidden = true;
+    audioReady.classList.remove("fade");
+  }
+  // I gesti sul cielo riprendono l'audio già scelto, ma non lo
+  // accendono mai di nascosto a chi ha scelto di farne a meno.
+  function gestureAudio(){
+    if (!audioSkipped) ensureAudio();
+  }
+  function activateAudio(){
+    muted = false;
+    audioSkipped = false;
+    var ok = ensureAudio();
+    if (master && audioCtx){
+      master.gain.cancelScheduledValues(audioCtx.currentTime);
+      master.gain.setTargetAtTime(0.9, audioCtx.currentTime, 0.08);
+    }
+    if (ok){
+      // Un piccolo arpeggio di conferma: si sente subito se suona.
+      playNote(523.25, 0, 2.4, 0.42);
+      playNote(659.25, 0.16, 2.4, 0.42);
+      playNote(783.99, 0.32, 2.8, 0.46);
+    }
+    updateSoundBtn();
+    dismissGate();
+    showAudioReady(ok
+      ? "Audio attivo — ora tocca il cielo"
+      : "Audio non disponibile su questo browser — tocca il cielo");
+    if (phase === "idle") canvas.focus({ preventScroll: true });
+  }
+  gateBtn.addEventListener("click", activateAudio);
+  document.getElementById("skipAudioBtn").addEventListener("click", function(){
+    audioSkipped = true;
+    dismissGate();
+    canvas.focus({ preventScroll: true });
+  });
+
+  soundBtn.addEventListener("click", function(){
+    if (!audioStarted || muted){
+      // Accende (o riaccende) l'audio e lo fa sentire, mai il contrario.
+      activateAudio();
+    } else {
+      muted = true;
+      if (master && audioCtx){
+        master.gain.cancelScheduledValues(audioCtx.currentTime);
+        master.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+      }
+      updateSoundBtn();
+    }
+  });
+
+  document.getElementById("docBtn").addEventListener("click", function(){
+    document.getElementById("documento").scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+  });
+
+  /* ---------- drawing ---------- */
+  function easeInOut(t){
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function starPos(s, w, h, forExport){
+    if (forExport && s.tree && (phase === "complete" || phase === "transition")){
+      return treeXY(treeBox(w, h), s.tree);
+    }
+    return [s.cx * w, s.cy * h];
+  }
+
+  function drawSparkle(c, x, y, r, color, alpha){
+    c.save();
+    c.globalAlpha = alpha;
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(x, y - r * 3.2);
+    c.quadraticCurveTo(x, y, x + r * 3.2, y);
+    c.quadraticCurveTo(x, y, x, y + r * 3.2);
+    c.quadraticCurveTo(x, y, x - r * 3.2, y);
+    c.quadraticCurveTo(x, y, x, y - r * 3.2);
+    c.fill();
+    c.restore();
+  }
+
+  function drawScene(c, w, h, now, forExport){
+    var t = now / 1000;
+    var i, x, y;
+
+    // sky
+    var sky = c.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, "#0b1730");
+    sky.addColorStop(0.45, "#060c1c");
+    sky.addColorStop(1, "#03060e");
+    c.fillStyle = sky;
+    c.fillRect(0, 0, w, h);
+
+    // aurora ribbons
+    var ribbons = [
+      { base: 0.10, amp: 0.045, color: "94,234,212", alpha: 0.10, speed: 0.11, width: 0.16 },
+      { base: 0.16, amp: 0.055, color: "110,200,255", alpha: 0.07, speed: 0.08, width: 0.20 },
+      { base: 0.06, amp: 0.035, color: "167,139,250", alpha: 0.06, speed: 0.14, width: 0.12 }
+    ];
+    ribbons.forEach(function(rb, ri){
+      var grad = c.createLinearGradient(0, h * (rb.base - rb.width), 0, h * (rb.base + rb.width));
+      grad.addColorStop(0, "rgba(" + rb.color + ",0)");
+      grad.addColorStop(0.5, "rgba(" + rb.color + "," + (rb.alpha * (1 + auroraBoost * 1.5)) + ")");
+      grad.addColorStop(1, "rgba(" + rb.color + ",0)");
+      c.fillStyle = grad;
+      c.beginPath();
+      var steps = 48;
+      for (i = 0; i <= steps; i++){
+        x = (i / steps) * w;
+        y = h * rb.base + Math.sin(i * 0.32 + t * rb.speed * 6 + ri * 2.1) * h * rb.amp
+          + Math.sin(i * 0.11 - t * rb.speed * 3) * h * rb.amp * 0.6;
+        if (i === 0) c.moveTo(x, y - h * rb.width);
+        else c.lineTo(x, y - h * rb.width);
+      }
+      for (i = steps; i >= 0; i--){
+        x = (i / steps) * w;
+        y = h * rb.base + Math.sin(i * 0.32 + t * rb.speed * 6 + ri * 2.1) * h * rb.amp
+          + Math.sin(i * 0.11 - t * rb.speed * 3) * h * rb.amp * 0.6;
+        c.lineTo(x, y + h * rb.width);
+      }
+      c.closePath();
+      c.fill();
+    });
+
+    // background stars
+    bgStars.forEach(function(s){
+      var tw = reduced ? 0.75 : 0.55 + 0.45 * Math.sin(t * s.speed + s.phase);
+      c.globalAlpha = Math.max(0.08, tw) * (1 - s.y * 0.55);
+      c.fillStyle = "#dfe8ff";
+      c.beginPath();
+      c.arc(s.x * w, s.y * h, s.r * (w / Math.max(W, 1)) * (forExport ? 1.6 : 1), 0, Math.PI * 2);
+      c.fill();
+    });
+    c.globalAlpha = 1;
+
+    // crescent moon
+    var mx = w * 0.845, my = h * 0.115, mr = Math.min(w, h) * 0.032;
+    c.save();
+    var moonGlow = c.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 4.2);
+    moonGlow.addColorStop(0, "rgba(240,238,220,0.20)");
+    moonGlow.addColorStop(1, "rgba(240,238,220,0)");
+    c.fillStyle = moonGlow;
+    c.beginPath(); c.arc(mx, my, mr * 4.2, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#f3efdc";
+    c.beginPath();
+    c.arc(mx, my, mr, Math.PI * 0.32, Math.PI * 1.68, false);
+    c.quadraticCurveTo(mx + mr * 0.85, my, mx + mr * Math.cos(Math.PI * 0.32), my + mr * Math.sin(Math.PI * 0.32));
+    c.closePath();
+    c.fill();
+    c.restore();
+
+    // meteor (live only)
+    if (!forExport && meteor){
+      var mp = (now - meteor.start) / meteor.dur;
+      if (mp >= 1){ meteor = null; }
+      else {
+        var hx = meteor.x + meteor.vx * mp;
+        var hy = meteor.y + meteor.vy * mp;
+        var tail = 130;
+        var len = Math.hypot(meteor.vx, meteor.vy);
+        var tx2 = hx - (meteor.vx / len) * tail;
+        var ty2 = hy - (meteor.vy / len) * tail;
+        var mg = c.createLinearGradient(hx, hy, tx2, ty2);
+        var fade = Math.sin(mp * Math.PI);
+        mg.addColorStop(0, "rgba(255,250,230," + (0.85 * fade) + ")");
+        mg.addColorStop(1, "rgba(255,250,230,0)");
+        c.strokeStyle = mg;
+        c.lineWidth = 2;
+        c.lineCap = "round";
+        c.beginPath(); c.moveTo(hx, hy); c.lineTo(tx2, ty2); c.stroke();
+      }
+    }
+
+    // tree silhouette + garland
+    var showTree = (phase === "transition" || phase === "complete") && treeAlpha > 0;
+    if (showTree){
+      var box = treeBox(w, h);
+      var outline = [
+        [0.50, 0.10], [0.60, 0.24], [0.55, 0.24], [0.68, 0.38], [0.62, 0.38],
+        [0.76, 0.52], [0.69, 0.52], [0.86, 0.68], [0.545, 0.68], [0.545, 0.76],
+        [0.455, 0.76], [0.455, 0.68], [0.14, 0.68], [0.31, 0.52], [0.24, 0.52],
+        [0.38, 0.38], [0.32, 0.38], [0.45, 0.24], [0.40, 0.24]
+      ];
+      c.save();
+      c.globalAlpha = treeAlpha * 0.20;
+      c.fillStyle = "#1d4d3f";
+      c.beginPath();
+      outline.forEach(function(p, idx){
+        var q = treeXY(box, p);
+        if (idx === 0) c.moveTo(q[0], q[1]); else c.lineTo(q[0], q[1]);
+      });
+      c.closePath(); c.fill();
+      c.globalAlpha = treeAlpha * 0.35;
+      c.strokeStyle = "#7fd8b8";
+      c.lineWidth = 1.2;
+      c.stroke();
+      c.restore();
+
+      // garland swags between rows
+      c.save();
+      c.globalAlpha = treeAlpha * 0.55;
+      c.strokeStyle = "#f2c879";
+      c.lineWidth = Math.max(1, w / 700);
+      var rows = [
+        [[0.38, 0.32], [0.62, 0.32]],
+        [[0.30, 0.42], [0.70, 0.42]],
+        [[0.24, 0.52], [0.76, 0.52]],
+        [[0.18, 0.63], [0.82, 0.63]]
+      ];
+      rows.forEach(function(row){
+        var a = treeXY(box, row[0]), b = treeXY(box, row[1]);
+        c.beginPath();
+        c.moveTo(a[0], a[1]);
+        c.quadraticCurveTo((a[0] + b[0]) / 2, Math.max(a[1], b[1]) + box.h * 0.045, b[0], b[1]);
+        c.stroke();
+      });
+      c.restore();
+    }
+
+    // constellation lines
+    if (stars.length > 1 && phase !== "complete"){
+      c.save();
+      c.strokeStyle = "rgba(190,210,255,0.38)";
+      c.lineWidth = 1;
+      c.beginPath();
+      stars.forEach(function(s, idx){
+        var p = starPos(s, w, h, forExport);
+        if (idx === 0) c.moveTo(p[0], p[1]); else c.lineTo(p[0], p[1]);
+      });
+      c.stroke();
+      c.restore();
+    }
+
+    // user stars
+    var scaleR = forExport ? 2.4 : 1;
+    stars.forEach(function(s){
+      var p = starPos(s, w, h, forExport);
+      var age = Math.min(1, (now - s.born) / 450);
+      var pop = reduced ? 1 : 0.6 + 0.4 * age + Math.sin(age * Math.PI) * 0.35;
+      var twinkle = reduced ? 1 : 0.88 + 0.12 * Math.sin(t * 2.2 + s.phase);
+      // L'onda di risposta dopo il finale: la luce si ravviva al
+      // passaggio, in ordine di distanza dal tocco.
+      var flare = forExport ? 0 : flareEnvelope(s.flareAt, now);
+      var r = s.r * scaleR * pop * twinkle * (1 + flare * 0.85);
+      var glow = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], r * 7);
+      glow.addColorStop(0, "rgba(255,244,214," + (0.55 + flare * 0.4) + ")");
+      glow.addColorStop(0.35, "rgba(242,200,121," + (0.18 + flare * 0.3) + ")");
+      glow.addColorStop(1, "rgba(242,200,121,0)");
+      c.fillStyle = glow;
+      c.beginPath(); c.arc(p[0], p[1], r * 7, 0, Math.PI * 2); c.fill();
+      drawSparkle(c, p[0], p[1], r, s.color, 0.95);
+      c.fillStyle = "#fffdf4";
+      c.beginPath(); c.arc(p[0], p[1], r * 0.62, 0, Math.PI * 2); c.fill();
+    });
+
+    // apex star, bigger and golden, once the tree forms
+    if (showTree){
+      var abox = treeBox(w, h);
+      var apex = treeXY(abox, TREE_POINTS[0]);
+      var pulse = reduced ? 1 : 1 + 0.16 * Math.sin(t * 2.6);
+      var ar = Math.min(w, h) * 0.016 * pulse * (forExport ? 1.4 : 1);
+      var aglow = c.createRadialGradient(apex[0], apex[1], 0, apex[0], apex[1], ar * 8);
+      aglow.addColorStop(0, "rgba(255,226,160," + (0.65 * treeAlpha) + ")");
+      aglow.addColorStop(1, "rgba(242,200,121,0)");
+      c.fillStyle = aglow;
+      c.beginPath(); c.arc(apex[0], apex[1], ar * 8, 0, Math.PI * 2); c.fill();
+      drawSparkle(c, apex[0], apex[1], ar, "#f2c879", treeAlpha);
+      c.save();
+      c.globalAlpha = treeAlpha;
+      c.fillStyle = "#fff8e6";
+      c.beginPath(); c.arc(apex[0], apex[1], ar * 0.55, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+
+    // Ornamenti accesi dai tocchi dopo il finale: restano sull'albero
+    // (anche nello sfondo PNG) e partecipano all'onda di risposta.
+    if (showTree && ornaments.length){
+      var obox = treeBox(w, h);
+      ornaments.forEach(function(o){
+        var p = treeXY(obox, [o.u, o.v]);
+        var age = Math.min(1, Math.max(0, (now - o.born) / 500));
+        if (age <= 0 && !forExport) return;
+        var pop = reduced || forExport ? 1 : 0.5 + 0.5 * age + Math.sin(age * Math.PI) * 0.5;
+        var tw = reduced ? 1 : 0.85 + 0.15 * Math.sin(t * 2.6 + o.phase);
+        var flare = forExport ? 0 : flareEnvelope(o.flareAt, now);
+        var r = Math.min(w, h) * 0.0075 * pop * tw * (1 + flare * 0.9) * (forExport ? 1.5 : 1);
+        var glow = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], r * 6);
+        glow.addColorStop(0, o.color);
+        glow.addColorStop(1, "rgba(242,200,121,0)");
+        c.save();
+        c.globalAlpha = (0.35 + flare * 0.45) * treeAlpha;
+        c.fillStyle = glow;
+        c.beginPath(); c.arc(p[0], p[1], r * 6, 0, Math.PI * 2); c.fill();
+        c.globalAlpha = treeAlpha;
+        c.fillStyle = o.color;
+        c.beginPath(); c.arc(p[0], p[1], r, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "rgba(255,253,244,0.9)";
+        c.beginPath(); c.arc(p[0] - r * 0.3, p[1] - r * 0.3, r * 0.34, 0, Math.PI * 2); c.fill();
+        c.restore();
+      });
+    }
+
+    // Anelli dal punto toccato e cometa che sale verso la stella.
+    if (!forExport){
+      ripples.forEach(function(rp){
+        var p = (now - rp.start) / 1100;
+        if (p < 0 || p > 1) return;
+        [0, 0.18].forEach(function(off){
+          var q = p - off;
+          if (q <= 0) return;
+          c.save();
+          c.globalAlpha = (1 - q) * (off ? 0.35 : 0.6);
+          c.strokeStyle = rp.color;
+          c.lineWidth = 1.6;
+          c.beginPath();
+          c.arc(rp.x, rp.y, 14 + q * Math.min(w, h) * 0.34, 0, Math.PI * 2);
+          c.stroke();
+          c.restore();
+        });
+      });
+      comets.forEach(function(cm){
+        var p = (now - cm.start) / cm.dur;
+        if (p < 0 || p > 1) return;
+        var e = 1 - Math.pow(1 - p, 2);
+        // Arco morbido: il controllo sta a metà strada, spostato in alto.
+        var cxp = (cm.x0 + cm.x1) / 2 + (cm.y1 - cm.y0) * 0.12;
+        var cyp = (cm.y0 + cm.y1) / 2 - Math.abs(cm.x1 - cm.x0) * 0.18 - 30;
+        function pointAt(u){
+          var a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, d = u * u;
+          return [a * cm.x0 + b * cxp + d * cm.x1, a * cm.y0 + b * cyp + d * cm.y1];
+        }
+        for (var i2 = 0; i2 <= 14; i2++){
+          var u = e - i2 * 0.022;
+          if (u < 0) break;
+          var pt = pointAt(u);
+          c.save();
+          c.globalAlpha = (1 - i2 / 15) * 0.85 * Math.sin(Math.min(1, p * 1.15) * Math.PI * 0.5);
+          c.fillStyle = i2 === 0 ? "#fff8e6" : cm.color;
+          c.beginPath();
+          c.arc(pt[0], pt[1], Math.max(0.6, 3.4 - i2 * 0.22), 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+      });
+    }
+
+    // hills
+    function hill(baseY, amp, color, seed){
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(0, h);
+      var steps = 40;
+      for (var i2 = 0; i2 <= steps; i2++){
+        var hx2 = (i2 / steps) * w;
+        var hy2 = h * baseY + Math.sin(i2 * 0.55 + seed) * h * amp + Math.sin(i2 * 0.17 + seed * 2) * h * amp * 0.7;
+        c.lineTo(hx2, hy2);
+      }
+      c.lineTo(w, h);
+      c.closePath();
+      c.fill();
+    }
+    hill(0.905, 0.012, "#0a1526", 1.7);
+    // far pines
+    pines.forEach(function(p){
+      if (p.layer !== 0) return;
+      drawPine(c, p.x * w, p.y * h, p.s * h * 0.045, "#0d1a30");
+    });
+    hill(0.962, 0.010, "#050b16", 4.2);
+    pines.forEach(function(p){
+      if (p.layer !== 1) return;
+      drawPine(c, p.x * w, p.y * h, p.s * h * 0.055, "#03070f");
+    });
+
+    // snow (live)
+    if (!forExport && !reduced){
+      c.fillStyle = "rgba(240,245,255,0.85)";
+      snow.forEach(function(f){
+        c.globalAlpha = 0.35 + (f.r / 2.9) * 0.55;
+        c.beginPath(); c.arc(f.x, f.y, f.r, 0, Math.PI * 2); c.fill();
+      });
+      c.globalAlpha = 1;
+    }
+
+    // bursts (live)
+    if (!forExport){
+      bursts.forEach(function(b){
+        var a = 1 - b.life / b.maxLife;
+        c.globalAlpha = Math.max(0, a) * 0.9;
+        c.fillStyle = b.color;
+        c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.fill();
+      });
+      c.globalAlpha = 1;
+    }
+  }
+
+  function drawPine(c, x, y, size, color){
+    c.fillStyle = color;
+    var tiers = 3;
+    for (var i = 0; i < tiers; i++){
+      var tw = size * (0.62 - i * 0.15);
+      var ty = y - size * (0.32 * i);
+      var th = size * 0.52;
+      c.beginPath();
+      c.moveTo(x - tw / 2, ty);
+      c.lineTo(x, ty - th);
+      c.lineTo(x + tw / 2, ty);
+      c.closePath();
+      c.fill();
+    }
+    c.fillRect(x - size * 0.035, y, size * 0.07, size * 0.14);
+  }
+
+  /* ---------- main loop ---------- */
+  var lastTime = performance.now();
+  function frame(now){
+    var dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (phase === "transition"){
+      var dur = reduced ? 350 : 2400;
+      var p = Math.min(1, (now - transitionStart) / dur);
+      var e = easeInOut(p);
+      treeAlpha = e;
+      stars.forEach(function(s){
+        s.cx = s.fromX + (s.tx - s.fromX) * e;
+        s.cy = s.fromY + (s.ty - s.fromY) * e - Math.sin(e * Math.PI) * 0.022;
+      });
+      if (p >= 1) finishTransition();
+    }
+
+    if (!reduced){
+      snow.forEach(function(f){
+        f.y += f.speed * dt;
+        f.x += Math.sin(now / 1400 + f.phase) * f.drift * dt;
+        if (f.y > H + 6){ f.y = -6; f.x = Math.random() * W; }
+        if (f.x > W + 6) f.x = -6;
+        if (f.x < -6) f.x = W + 6;
+      });
+      if (!meteor && now > nextMeteor && phase !== "transition"){
+        meteor = {
+          x: W * (0.15 + Math.random() * 0.5),
+          y: H * (0.06 + Math.random() * 0.18),
+          vx: W * (0.35 + Math.random() * 0.2),
+          vy: H * (0.16 + Math.random() * 0.1),
+          start: now, dur: 950
+        };
+        nextMeteor = now + 6000 + Math.random() * 7000;
+      }
+    }
+
+    auroraBoost = Math.max(0, auroraBoost - dt * 0.45);
+    ripples = ripples.filter(function(rp){ return now - rp.start < 1300; });
+    comets = comets.filter(function(cm){ return now - cm.start < cm.dur + 60; });
+
+    bursts = bursts.filter(function(b){
+      b.life += dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.vy += 26 * dt;
+      b.vx *= (1 - 1.6 * dt);
+      return b.life < b.maxLife;
+    });
+
+    drawScene(ctx, W, H, now, false);
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- download wallpaper ---------- */
+  document.getElementById("downloadBtn").addEventListener("click", function(){
+    var ew = 1080, eh = 1920;
+    var off = document.createElement("canvas");
+    off.width = ew; off.height = eh;
+    var c = off.getContext("2d");
+    drawScene(c, ew, eh, performance.now(), true);
+    c.textAlign = "center";
+    if (phase === "complete" && sealed){
+      c.fillStyle = "#eef1fa";
+      c.font = "500 76px 'Cormorant Garamond', Georgia, serif";
+      c.fillText(sealed.downloadLine1, ew / 2, eh * 0.735);
+      c.fillText(sealed.downloadLine2, ew / 2, eh * 0.735 + 88);
+      c.fillStyle = "#f2c879";
+      c.font = "italic 600 96px 'Cormorant Garamond', Georgia, serif";
+      c.fillText(sealed.finalNatale, ew / 2, eh * 0.735 + 216);
+    } else {
+      c.fillStyle = "#eef1fa";
+      c.font = "500 84px 'Cormorant Garamond', Georgia, serif";
+      c.fillText("Una notte, mille luci", ew / 2, eh * 0.855);
+      c.fillStyle = "#b9c2d8";
+      c.font = "400 36px system-ui, sans-serif";
+      c.fillText(stars.length > 0
+        ? stars.length + " luci accese, una costellazione tutta tua"
+        : "Tocca il cielo e accendi le tue luci", ew / 2, eh * 0.855 + 62);
+    }
+    off.toBlob(function(blob){
+      if (!blob) return;
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "una-notte-mille-luci.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    }, "image/png");
+  });
+
+  /* ---------- prompt copy / download ---------- */
+  var promptText = document.getElementById("promptText").textContent.trim();
+  function wireCopy(btnId, labelId){
+    var btn = document.getElementById(btnId);
+    var label = document.getElementById(labelId);
+    btn.addEventListener("click", function(){
+      function done(){
+        label.textContent = "Copiato, pronto da incollare";
+        setTimeout(function(){ label.textContent = "Copia il prompt completo"; }, 2600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(promptText).then(done, function(){ fallback(); });
+      } else {
+        fallback();
+      }
+      function fallback(){
+        var ta = document.createElement("textarea");
+        ta.value = promptText;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); done(); } catch (err) { /* leave label unchanged */ }
+        ta.remove();
+      }
+    });
+  }
+  wireCopy("copyPromptBtn", "copyPromptLabel");
+  wireCopy("copyPromptBtn2", "copyPromptLabel2");
+
+  function downloadPrompt(){
+    var md = "# Una notte, mille luci — prompt completo\n\n" +
+      "Landing natalizia interattiva per GitHub Pages. Sostituisci i segnaposto " +
+      "tra parentesi quadre (password e messaggio) prima di inviare il prompt " +
+      "al tuo agente di coding.\n\n---\n\n" + promptText + "\n";
+    var blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "una-notte-mille-luci-prompt.md";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }
+  document.getElementById("downloadPromptBtn").addEventListener("click", downloadPrompt);
+  document.getElementById("downloadPromptBtn2").addEventListener("click", downloadPrompt);
+
+  /* ---------- cancello password ----------
+     La chiave nasce dalla password con PBKDF2. AES-GCM fallisce
+     in silenzio se la password è sbagliata: nessun dettaglio in pagina. */
+  function b64ToBytes(b64){
+    var bin = atob(b64);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function openGate(password){
+    var subtle = window.crypto && crypto.subtle;
+    if (!subtle) return Promise.reject(new Error("crypto"));
+    var material;
+    return subtle.importKey(
+      "raw",
+      new TextEncoder().encode(password),
+      "PBKDF2",
+      false,
+      ["deriveKey"]
+    ).then(function(keyMaterial){
+      material = keyMaterial;
+      return subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: b64ToBytes(GATE.salt),
+          iterations: GATE.iterations,
+          hash: "SHA-256"
+        },
+        material,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+      );
+    }).then(function(key){
+      return subtle.decrypt(
+        { name: "AES-GCM", iv: b64ToBytes(GATE.iv) },
+        key,
+        b64ToBytes(GATE.data)
+      );
+    }).then(function(plain){
+      var data = JSON.parse(new TextDecoder().decode(plain));
+      if (!data || data.v !== 1 || !Array.isArray(data.wishes) || !data.wishes.length ||
+          !data.finalTitle || !data.finalNatale || !data.finalSub ||
+          !data.downloadLine1 || !data.downloadLine2 || !data.grandWish){
+        throw new Error("shape");
+      }
+      return data;
+    });
+  }
+  function applySealed(data){
+    sealed = data;
+    WISHES = data.wishes.slice();
+    document.getElementById("finalTitle").textContent = data.finalTitle;
+    document.getElementById("finalNatale").textContent = data.finalNatale;
+    document.getElementById("finalSub").textContent = data.finalSub;
+  }
+  var started = false;
+  function beginExperience(){
+    if (started) return;
+    started = true;
+    stage.hidden = false;
+    document.getElementById("documento").hidden = false;
+    void stage.offsetWidth;
+    resize();
+    updateProgress();
+    refreshGate();
+    lastTime = performance.now();
+    requestAnimationFrame(frame);
+    gateBtn.focus({ preventScroll: true });
+  }
+
+  var lockEl = document.getElementById("lock");
+  var lockForm = document.getElementById("lockForm");
+  var lockInput = document.getElementById("lockPassword");
+  var lockError = document.getElementById("lockError");
+  var lockSubmit = document.getElementById("lockSubmit");
+  var unlocking = false;
+  function showLockError(){
+    lockError.hidden = false;
+    lockInput.setAttribute("aria-invalid", "true");
+    lockInput.setAttribute("aria-describedby", "lockError");
+    lockForm.classList.remove("shake");
+    void lockForm.offsetWidth;
+    lockForm.classList.add("shake");
+    lockInput.focus();
+    lockInput.select();
+  }
+  lockForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    if (unlocking) return;
+    var password = lockInput.value.trim();
+    if (!password){
+      showLockError();
+      return;
+    }
+    unlocking = true;
+    lockSubmit.disabled = true;
+    lockSubmit.textContent = "Un momento…";
+    lockError.hidden = true;
+    lockInput.removeAttribute("aria-invalid");
+    openGate(password).then(function(data){
+      lockInput.value = "";
+      applySealed(data);
+      lockEl.hidden = true;
+      beginExperience();
+    }).catch(function(){
+      unlocking = false;
+      lockSubmit.disabled = false;
+      lockSubmit.textContent = "Entra";
+      showLockError();
+    });
+  });
+
+  /* ---------- init ---------- */
+  var resizeTimer = null;
+  window.addEventListener("resize", function(){
+    if (!started) return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resize, 120);
+  });
+  lockInput.focus();
+})();
+</script>
+</body>
+</html>
