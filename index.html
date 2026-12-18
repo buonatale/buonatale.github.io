@@ -38,12 +38,35 @@
   button:focus-visible, a:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:8px}
 
   /* ---------- Stage ---------- */
+  /* Schermata unica, mai da scorrere: l'esperienza sta tutta in
+     un viewport, su mobile come su desktop. La scena è divisa in
+     due zone fisse — albero grande nella parte alta (fino al 63%
+     circa dell'altezza, vedi treeBox nel JS) e una fascia di testo
+     riservata in basso — così nessuna scritta finisce mai sopra
+     l'albero. */
   .stage{
     position:relative;
+    height:100vh;
     height:100svh;
-    min-height:560px;
     overflow:hidden;
     background:radial-gradient(120% 90% at 50% 0%, #0b1730 0%, #060c1c 45%, #03060e 100%);
+  }
+  /* Velo scuro graduale sulla fascia dei testi, solo a finale
+     raggiunto: separa visivamente le due zone e tiene le scritte
+     leggibili sopra colline e neve, senza bisogno di una card. */
+  .stage::after{
+    content:"";
+    position:absolute;left:0;right:0;bottom:0;height:40%;
+    background:linear-gradient(180deg,
+      rgba(3,6,14,0) 0%,
+      rgba(3,6,14,.55) 34%,
+      rgba(3,6,14,.86) 100%);
+    opacity:0;transition:opacity 1.4s ease .25s;
+    pointer-events:none;z-index:3;
+  }
+  .stage[data-phase="complete"]::after{opacity:1}
+  @media (prefers-reduced-motion: reduce){
+    .stage::after{transition-duration:.01s}
   }
   #sky{
     position:absolute;inset:0;width:100%;height:100%;display:block;
@@ -202,11 +225,22 @@
     overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
   }
   @media (max-height:640px){
-    .intro{top:47%}
+    .intro{top:48%}
+    .intro h1{font-size:clamp(2.4rem,8vw,4rem)}
     .intro .sub{margin-top:10px}
     .audio-gate{margin-top:14px;padding:14px 18px 6px}
     .audio-gate .gate-text{font-size:.92rem;line-height:1.45}
     .gate-btn{min-height:52px;margin-top:12px}
+  }
+  @media (max-height:520px){
+    .intro .gift{display:none}
+    .intro h1{font-size:2.1rem}
+    .intro .sub{display:none}
+    .audio-gate{margin-top:10px;padding:12px 16px 4px}
+    .audio-gate h2{font-size:1.12rem}
+    .audio-gate .gate-text{font-size:.87rem;line-height:1.4;margin-top:6px}
+    .gate-btn{min-height:46px;margin-top:10px}
+    .gate-skip{min-height:38px}
   }
   @media (prefers-reduced-motion: reduce){
     .gate-btn{animation:none}
@@ -220,11 +254,18 @@
     opacity:0;transform:translate(-50%,-62%);
   }
 
+  /* Fascia di testo riservata: dal 63% dell'altezza (dove finisce
+     l'albero) fino ai controlli in basso. Messaggio e call to
+     action vivono solo qui dentro, in colonna, e non salgono mai
+     sopra l'albero — su mobile come su desktop. Fa eccezione la
+     parola d'augurio: nasce esattamente dove si è toccato. */
   .final{
     position:absolute;left:50%;
-    bottom:calc(104px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
-    transform:translate(-50%,18px);
-    width:min(760px,92vw);
+    top:63%;
+    bottom:calc(64px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%,14px);
+    width:min(820px,94vw);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
     text-align:center;
     pointer-events:none;
     z-index:4;
@@ -234,106 +275,131 @@
   .stage[data-phase="complete"] .final{opacity:1;transform:translate(-50%,0)}
   .final h2{
     font-family:var(--serif);font-weight:500;
-    font-size:clamp(2rem,6.4vw,3.7rem);line-height:1.12;margin:0;
-    text-shadow:0 0 34px rgba(140,170,255,.3), 0 2px 16px rgba(0,0,0,.65);
+    font-size:clamp(1.45rem,4.4vw,2.35rem);line-height:1.1;margin:0;
+    text-shadow:0 0 30px rgba(140,170,255,.3), 0 2px 14px rgba(0,0,0,.65);
   }
   .final .natale{
     font-family:var(--serif);font-style:italic;font-weight:600;
-    font-size:clamp(2.3rem,7vw,4.1rem);line-height:1.1;
-    color:var(--gold);margin:2px 0 0;
-    text-shadow:0 0 30px rgba(242,200,121,.4), 0 2px 16px rgba(0,0,0,.6);
+    font-size:clamp(1.85rem,5.4vw,2.9rem);line-height:1.08;
+    color:var(--gold);margin:1px 0 0;
+    text-shadow:0 0 26px rgba(242,200,121,.4), 0 2px 14px rgba(0,0,0,.6);
+  }
+  /* Riga secondaria del messaggio, sempre nella fascia sotto
+     l'albero: la parola d'augurio non la sostituisce più. */
+  .wish-slot{
+    width:100%;min-height:44px;margin-top:4px;
+    display:flex;align-items:center;justify-content:center;
   }
   .final .sub{
-    margin:14px auto 0;max-width:520px;
-    color:#c9d2e6;font-size:.98rem;line-height:1.6;
+    margin:0 auto;max-width:560px;
+    color:#c9d2e6;font-size:.93rem;line-height:1.45;
   }
-  /* Call to action dopo l'albero: deve essere impossibile mancare
-     che toccando ancora lo schermo arrivano le frasi d'augurio. */
+  /* La parola d'augurio nasce esattamente dove si è toccato:
+     centrata sul punto del tocco, sale appena e svanisce. Un
+     alone scuro morbido la tiene leggibile anche sopra i rami
+     e le luci dell'albero, senza coprirli con una card. */
+  .wish-layer{
+    position:absolute;inset:0;
+    pointer-events:none;z-index:6;
+    overflow:hidden;
+  }
+  .wish-pop{
+    position:absolute;margin:0;
+    padding:10px 22px;border-radius:999px;
+    pointer-events:none;text-align:center;white-space:nowrap;
+    font-family:var(--serif);font-style:italic;font-weight:600;
+    font-size:clamp(1.9rem,6vw,2.6rem);line-height:1.1;
+    color:var(--gold);opacity:0;
+    background:radial-gradient(closest-side,
+      rgba(3,6,14,.62) 0%, rgba(3,6,14,.38) 62%, rgba(3,6,14,0) 100%);
+    text-shadow:0 0 24px rgba(242,200,121,.55),
+      0 2px 12px rgba(0,0,0,.85), 0 0 4px rgba(0,0,0,.9);
+    animation:wishFloat 2.8s ease forwards;
+    will-change:transform,opacity;
+  }
+  .wish-pop.grand{font-size:clamp(1.55rem,5.4vw,2.2rem)}
+  @keyframes wishFloat{
+    0%{opacity:0;transform:translate(-50%,-38%) scale(.9)}
+    16%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    72%{opacity:1;transform:translate(-50%,-58%) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-78%) scale(1.03)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .wish-pop{animation:wishFade 2.8s ease forwards}
+    @keyframes wishFade{
+      0%,100%{opacity:0;transform:translate(-50%,-50%)}
+      16%,72%{opacity:1;transform:translate(-50%,-50%)}
+    }
+  }
+  /* Call to action dopo l'albero: non un pulsante, solo una
+     scritta gialla che lampeggia — piccola, ma impossibile da
+     non vedere. Il conteggio sotto resta fermo e leggibile. */
   .final-cta{
-    display:inline-flex;align-items:center;gap:14px;
-    margin:20px auto 0;padding:14px 22px 14px 18px;
-    max-width:min(560px,92vw);text-align:left;
-    /* Giallo acceso che lampeggia: dopo l'albero nessuno deve
-       perdersi che toccando ancora arrivano le frasi. */
-    background:linear-gradient(135deg,#ffe27a 0%,#ffd23e 45%,#ffb52e 100%);
-    border:2px solid #fff3b0;border-radius:999px;
-    animation:ctaBlink 1.6s ease-in-out infinite;
-    will-change:transform, filter, box-shadow;
+    margin:8px auto 0;padding:0;
+    max-width:min(560px,94vw);text-align:center;
   }
-  .final-cta.done{
-    animation:none;
-    background:rgba(9,15,30,.72);
-    border-color:rgba(242,200,121,.45);
-    box-shadow:0 14px 40px rgba(0,0,0,.45);
+  .final-cta svg{
+    width:15px;height:15px;color:#ffd23e;
+    vertical-align:-1px;margin-right:7px;
+    animation:ctaBlink 1.5s ease-in-out infinite;
+  }
+  .final-cta strong{
+    color:#ffd23e;
+    font-size:clamp(.99rem,2.7vw,1.09rem);font-weight:750;line-height:1.3;
+    letter-spacing:.01em;
+    animation:ctaBlink 1.5s ease-in-out infinite;
   }
   @keyframes ctaBlink{
     0%,100%{
-      transform:scale(1);
-      filter:brightness(1);
-      box-shadow:0 14px 40px rgba(0,0,0,.45),
-        0 0 18px 2px rgba(255,210,62,.55),
-        0 0 0 0 rgba(255,210,62,.65);
+      opacity:1;
+      text-shadow:0 0 13px rgba(255,210,62,.85), 0 0 32px rgba(255,180,40,.45);
     }
     50%{
-      transform:scale(1.035);
-      filter:brightness(1.18);
-      box-shadow:0 14px 44px rgba(0,0,0,.45),
-        0 0 42px 10px rgba(255,210,62,.85),
-        0 0 0 14px rgba(255,210,62,0);
+      opacity:.5;
+      text-shadow:0 0 3px rgba(255,210,62,.2);
     }
-  }
-  .final-cta svg{
-    width:34px;height:34px;flex:none;color:#5c3d00;
-    animation:ctaTap 1.6s ease-in-out infinite;
-  }
-  .final-cta.done svg{animation:none;color:var(--gold)}
-  @keyframes ctaTap{
-    0%,100%{transform:scale(1)}
-    50%{transform:scale(.84)}
-  }
-  .final-cta strong{
-    display:block;color:#3d2700;
-    font-size:clamp(1.05rem,3.8vw,1.22rem);font-weight:800;line-height:1.25;
   }
   .final-cta .cta-sub{
-    display:block;margin-top:2px;
-    color:#5c3d00;font-size:.92rem;font-weight:600;line-height:1.4;
+    display:block;margin-top:3px;
+    color:#d8deee;font-size:.86rem;font-weight:500;line-height:1.4;
   }
-  .final-cta.done strong{color:var(--gold)}
-  .final-cta.done .cta-sub{color:#dbe2f2;font-weight:400}
-  @media (prefers-reduced-motion: reduce){
-    .final-cta,.final-cta svg{animation:none}
-  }
-
-  /* Augurio che compare a ogni tocco dopo il finale */
-  .wish{
-    position:absolute;left:50%;top:30%;
-    transform:translate(-50%,-50%);
-    z-index:4;pointer-events:none;text-align:center;
-    font-family:var(--serif);font-style:italic;font-weight:600;
-    font-size:clamp(1.9rem,6vw,3rem);line-height:1.1;
-    color:var(--gold);opacity:0;white-space:nowrap;max-width:94vw;
-    text-shadow:0 0 26px rgba(242,200,121,.55), 0 2px 14px rgba(0,0,0,.7);
-  }
-  .wish.show{animation:wishFloat 2.8s ease forwards}
-  .wish.grand{font-size:clamp(1.8rem,8vw,3.8rem);white-space:normal}
-  @keyframes wishFloat{
-    0%{opacity:0;transform:translate(-50%,-38%) scale(.92)}
-    16%{opacity:1;transform:translate(-50%,-50%) scale(1)}
-    72%{opacity:1}
-    100%{opacity:0;transform:translate(-50%,-72%) scale(1.02)}
+  .final-cta.done svg,
+  .final-cta.done strong{
+    animation:none;opacity:1;color:var(--gold);
+    text-shadow:0 0 12px rgba(242,200,121,.35);
   }
   @media (prefers-reduced-motion: reduce){
-    .wish.show{animation:wishFade 2.8s ease forwards}
-    @keyframes wishFade{
-      0%,100%{opacity:0}
-      16%,72%{opacity:1}
+    .final-cta svg,.final-cta strong{
+      animation:none;opacity:1;
+      text-shadow:0 0 13px rgba(255,210,62,.7);
     }
+  }
+  /* Schermi bassi (finestre desktop corte, telefoni in orizzontale):
+     la fascia si stringe e la tipografia scende di conseguenza,
+     così resta tutto in una schermata senza sovrapposizioni. */
+  @media (max-height:760px){
+    .final{top:62%}
+    .final h2{font-size:clamp(1.3rem,4vw,1.9rem)}
+    .final .natale{font-size:clamp(1.6rem,5vw,2.3rem)}
+    .wish-slot{min-height:38px}
+    .final .sub{font-size:.87rem}
+    .final-cta{margin-top:5px}
+  }
+  @media (max-height:580px){
+    .final{top:60%;bottom:calc(56px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+    .final h2{font-size:1.22rem}
+    .final .natale{font-size:1.5rem}
+    .wish-slot{min-height:30px;margin-top:2px}
+    .final .sub{font-size:.82rem;line-height:1.35}
+    .wish-pop{font-size:1.6rem;padding:8px 18px}
+    .wish-pop.grand{font-size:1.35rem}
+    .final-cta strong{font-size:.93rem}
+    .final-cta .cta-sub{font-size:.8rem}
   }
 
   .controls{
     position:absolute;left:50%;
-    bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    bottom:calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     transform:translateX(-50%);
     z-index:5;
     display:flex;gap:4px;
@@ -356,7 +422,18 @@
   .controls .gold{color:var(--gold)}
   @media (max-width:430px){
     .controls button{padding:10px 12px;font-size:13.5px}
-    .final{bottom:calc(96px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  }
+  @media (max-width:380px){
+    .topbar{padding-left:10px;padding-right:10px}
+    .progress{padding:8px 11px;font-size:12.5px}
+    .icon-btn{padding:8px 12px;font-size:12.5px}
+    .controls button{padding:10px 10px;font-size:13px}
+  }
+  @media (max-height:580px){
+    .topbar{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+    .progress{min-height:36px}
+    .icon-btn{min-height:38px}
+    .controls button{min-height:40px;padding-top:8px;padding-bottom:8px}
   }
 
   /* ---------- Document ---------- */
@@ -438,7 +515,7 @@
     .intro,.final{transition-duration:.01s}
   }
 
-  /* Cancello password: schermo quasi nero, prima di tutto il resto. */
+  /* Cancello password: schermo quasi nero, prima dell’audio. */
   .lock{
     position:fixed;inset:0;z-index:40;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -571,24 +648,31 @@
     </p>
   </div>
 
-  <div class="final" id="finalMsg" aria-live="polite">
+  <!-- Fascia riservata sotto l'albero: messaggio e scritta gialla
+       stanno solo qui, mai sopra i rami. La parola d'augurio
+       invece nasce dove si tocca, nel livello qui sotto.
+       Il messaggio finale guarda la data di apertura: prima di
+       Natale è un Buon Natale in anticipo, dopo Natale (e dopo
+       Capodanno) diventa un Buon anno, con la data scritta in
+       chiaro nella riga secondaria. Vedi finalGreetingFor nel JS. -->
+  <div class="final" id="finalMsg">
     <h2 id="finalTitle"></h2>
-    <p class="natale" id="finalNatale"></p>
-    <p class="sub" id="finalSub"></p>
+    <p class="natale" id="finalGreeting"></p>
+    <div class="wish-slot">
+      <p class="sub" id="finalNote"></p>
+    </div>
     <p class="final-cta" id="finalCta">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-        <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/>
-        <circle cx="12" cy="12" r="6.2"/>
-        <circle cx="12" cy="12" r="9.8" opacity=".45"/>
-      </svg>
-      <span>
-        <strong id="finalCtaTitle">Non è finita: tocca ancora lo schermo</strong>
-        <span class="cta-sub" id="finalCtaSub">Dove vuoi, un tocco alla volta: ogni tocco ti regala una frase d’augurio. Ce ne sono 12 da scoprire.</span>
-      </span>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 1.8 14 9l7.2 3L14 15l-2 7.2L10 15 2.8 12 10 9z"/>
+      </svg><strong id="finalCtaTitle">Non è finita: tocca ancora lo schermo</strong>
+      <span class="cta-sub" id="finalCtaSub">Ogni tocco ti regala una frase d’augurio · 0 di 12</span>
     </p>
   </div>
 
-  <p class="wish" id="wish" aria-live="polite"></p>
+  <!-- Livello delle parole d'augurio: ogni parola compare
+       esattamente nel punto toccato e poi svanisce. -->
+  <div class="wish-layer" id="wishLayer" aria-hidden="true"></div>
+  <p class="visually-hidden" id="wish" aria-live="polite"></p>
 
   <nav class="controls" aria-label="Controlli">
     <button type="button" id="resetBtn">
@@ -646,10 +730,10 @@
     </div>
 
     <p class="note">
-      <strong>Il cancello è attivo.</strong> La password non è scritta nel codice: il messaggio finale
-      e gli auguri stanno in un payload cifrato con AES-GCM. Su GitHub Pages non c’è un login di server
-      e non esiste un rate limit: una password corta o prevedibile si può provare offline. Va bene per
-      un regalo riservato, non per dati sensibili.
+      <strong>Il cancello è attivo.</strong> La password non è scritta nel codice: il messaggio finale,
+      l’augurio che dipende dalla data e le dodici frasi stanno in un payload cifrato con AES-GCM.
+      Su GitHub Pages non c’è un login di server e non esiste un rate limit: una password corta o
+      prevedibile si può provare offline. Va bene per un regalo riservato, non per dati sensibili.
     </p>
 
     <section class="block">
@@ -665,9 +749,9 @@
         <li>Prima però, ben visibile al centro, l’invito ad <strong>attivare l’audio</strong> (con promemoria su silenzioso e volume per iPhone): il cielo resta inattivo finché non hai scelto, così nessuno si perde le note per distrazione. Chi vuole può continuare senza audio, ma consapevolmente.</li>
         <li>Ogni tocco (o trascinamento) accende una stella con una nota musicale dolce; le stelle si collegano in una costellazione personale.</li>
         <li>Sullo sfondo: aurora boreale tenue, neve leggera, luna e colline con abeti.</li>
-        <li>A 18 luci, le stelle migrano dolcemente e si dispongono a formare un <strong>albero di Natale</strong> di luce, con la stella dorata in cima.</li>
-        <li>Compare il messaggio finale: <strong>«Grazie per aver acceso quest’anno. Buon Natale.»</strong></li>
-        <li>E non finisce lì: toccando ancora il cielo, <strong>le luci dell’albero rispondono</strong> — un’onda di luce attraversa i rami dal punto toccato, una cometa sale verso la stella in cima, l’aurora si ravviva, due nuovi ornamenti restano accesi sull’albero e compare un <strong>augurio</strong> (serenità, salute, gioia…). Dodici auguri in tutto, contati nell’indicatore in alto; all’ultimo, un piccolo gran finale di scintille e campanellini: <em>«Che siano tutti tuoi.»</em> La musica accompagna salendo in arpeggio sull’accordo in corso.</li>
+        <li>A 18 luci, le stelle migrano dolcemente e si dispongono a formare un <strong>albero di Natale</strong> di luce, bello grosso nella parte alta della schermata, con la stella dorata in cima. Mentre migrano si sente arrivare una slitta di campanellini e, appena l’albero è completo, parte <strong>Jingle Bells</strong>: il ritornello intero suonato dal carillon, con campanellini a tempo e accompagnamento — tutto generato via codice, nessun file audio (la melodia del 1857 è di dominio pubblico).</li>
+        <li>Nella fascia riservata sotto l’albero compare il messaggio finale: <strong>«Grazie per aver acceso quest’anno. Buon Natale.»</strong> E il messaggio <strong>guarda la data in cui lo apri</strong>, perché l’augurio viaggia via mail e non tutti lo aprono lo stesso giorno: prima di Natale lo nota con garbo («L’hai aperta il 18 dicembre, in anticipo sul Natale…»), a Natale lo celebra, e <strong>dopo Natale — anche dopo Capodanno — diventa «Buon anno»</strong>, con la data di apertura scritta in chiaro («L’hai aperta il 3 gennaio, a Natale già passato: le luci sono rimaste accese per te»). Tutta l’esperienza sta in una sola schermata, senza scroll, e nessuna scritta finisce mai sopra l’albero — su mobile come su desktop.</li>
+        <li>E non finisce lì: sotto il messaggio, una semplice <strong>scritta gialla che lampeggia</strong> (non un pulsante) invita a toccare ancora lo schermo. L’albero nasce già vestito di <strong>palline di Natale</strong> lucide e colorate, con filo e cappuccio dorato. A ogni tocco <strong>palline e stelle fanno una coreografia diversa</strong> — onda dal punto toccato, spirale, cascata, salita verso la cima, serpente sulle ghirlande, ali dal centro, pioggia di stelle, costellazione, battito a tempo, vortice, fontana e corona — due palline nuove restano sull’albero, l’aurora si ravviva e la <strong>parola d’augurio compare esattamente dove hai toccato</strong> (serenità, salute, gioia…), centrata sul punto del tocco. Dodici auguri in tutto, contati nell’indicatore in alto; all’ultimo, un piccolo gran finale di scintille e campanellini: <em>«Che siano tutti tuoi.»</em> E tutto è <strong>a tempo di Jingle Bells</strong>: mentre la canzone suona, l’albero respira sul battito, ogni coreografia parte sul prossimo ottavo e le note del tocco seguono l’accordo della battuta in corso, piano, per non coprirla; finita la canzone resta lo stesso tempo, in arpeggio sull’accordo del momento.</li>
         <li>Chi vuole può scaricare la propria costellazione come <strong>sfondo PNG</strong>: ogni visita genera un’immagine diversa, un piccolo regalo personale.</li>
       </ol>
       <p>
@@ -697,7 +781,7 @@
       <ul>
         <li><strong>Canvas 2D</strong> per cielo, aurora, stelle, neve, linee della costellazione e albero finale. Leggero e fluido anche su telefono, senza librerie.</li>
         <li><strong>Pointer Events</strong> per mouse e touch con lo stesso codice: tocco singolo e trascinamento per “disegnare” le luci.</li>
-        <li><strong>Web Audio API</strong> per una vera piccola orchestra generata nel browser: le note dei tocchi pescano sempre dall’accordo in corso (giro caldo Do9–La min9–Fa9–Sol add9), così qualunque combinazione suona in armonia; timbro da celesta con armoniche a decadimento indipendente e attacco del martelletto, posizione stereo secondo il punto toccato, riverbero a convoluzione con impulso generato ed eco ritmica sulle sole note. Sotto, pad d’archi in crossfade con filtro che respira, basso morbido e arpeggio da music box; al finale, fanfara gentile e campanellini. Lo sblocco audio è ridondante — <code>resume()</code> esplicito dentro il gesto dell’utente, buffer silenzioso per le webview iOS e <code>navigator.audioSession.type = "playback"</code> dove disponibile, così suona anche col tasto silenzioso dell’iPhone. Nessun file audio, nessun copyright.</li>
+        <li><strong>Web Audio API</strong> per una vera piccola orchestra generata nel browser: le note dei tocchi pescano sempre dall’accordo in corso (giro caldo Do9–La min9–Fa9–Sol add9), così qualunque combinazione suona in armonia; timbro da celesta con armoniche a decadimento indipendente e attacco del martelletto, posizione stereo secondo il punto toccato, riverbero a convoluzione con impulso generato ed eco ritmica sulle sole note. Sotto, pad d’archi in crossfade con filtro che respira, basso morbido e arpeggio da music box; quando esce l’albero il pad si abbassa e parte <strong>Jingle Bells</strong> (ritornello completo in Do maggiore, melodia di dominio pubblico, celesta + campanellini da slitta a tempo + accompagnamento oom-pah-pah, programmata su un bus dedicato così «Ricomincia» la ferma pulita anche a metà; se l’audio era spento, parte appena lo si riattiva). Lo sblocco audio è ridondante — <code>resume()</code> esplicito dentro il gesto dell’utente, buffer silenzioso per le webview iOS e <code>navigator.audioSession.type = "playback"</code> dove disponibile, così suona anche col tasto silenzioso dell’iPhone. Nessun file audio, nessun copyright.</li>
         <li><strong>Web Crypto API</strong> per la password (dettagli nella sezione 04).</li>
         <li><strong>Download PNG</strong>: la scena viene ridisegnata su un canvas fuori schermo a 1080×1920 (formato sfondo telefono) e salvata come immagine.</li>
         <li><strong>Risoluzione controllata</strong>: il canvas si adatta allo schermo con un tetto sul devicePixelRatio, così il telefono non scalda e la batteria non crolla.</li>
@@ -727,7 +811,7 @@
     <section class="block">
       <h3><span class="num">05</span>Accessibilità e dettagli che contano</h3>
       <ul>
-        <li><strong>Telefono prima di tutto</strong>: bersagli toccabili grandi, niente scroll orizzontale, controlli raggiungibili col pollice.</li>
+        <li><strong>Telefono prima di tutto</strong>: bersagli toccabili grandi, niente scroll orizzontale, controlli raggiungibili col pollice. L’esperienza sta in una sola schermata: albero grande in alto, testi in una fascia riservata in basso, mai sopra l’albero e senza dover scorrere.</li>
         <li><strong>Tastiera</strong>: Invio o Spazio accende una luce anche senza mouse o touch.</li>
         <li><strong><code>prefers-reduced-motion</code></strong>: neve e aurora si fermano, la transizione finale diventa quasi istantanea.</li>
         <li><strong>Audio prima di tutto, impossibile da mancare</strong>: all’ingresso un pannello centrale chiede di attivare l’audio prima di toccare il cielo, spiega che senza si perde metà dell’esperienza e ricorda su iPhone di controllare silenzioso e volume. Il cielo resta inattivo finché non si sceglie (toccarlo fa solo pulsare l’invito); in alternativa si può continuare senza audio in modo esplicito. All’attivazione, un arpeggio di conferma e l’etichetta «Audio attivo — ora tocca il cielo». Il pulsante in alto resta per accendere/spegnere in seguito, e a ogni «Ricomincia» con audio spento il pannello ricompare.</li>
@@ -830,37 +914,91 @@ L'ESPERIENZA, PASSO PASSO
    migrano dolcemente (circa 2,4 secondi, easing morbido) e si
    dispongono a formare un albero di Natale stilizzato fatto di
    luci, con una stella dorata più grande e pulsante in cima,
-   una sagoma tenue dell'albero dietro e una ghirlanda luminosa.
-   Accompagna con un piccolo arpeggio ascendente.
-7. Compare il messaggio finale:
+   una sagoma tenue dell'albero dietro, una ghirlanda luminosa
+   e le palline di Natale già appese ai rami: sfere lucide e
+   colorate con filo e cappuccio dorato, che compaiono mentre
+   le stelle migrano, così l'albero nasce già vestito.
+   Durante la migrazione, campanellini da slitta a ottavi che
+   crescono; appena l'albero è completo parte Jingle Bells:
+   ritornello intero (16 battute in Do maggiore, melodia del
+   1857 di dominio pubblico) con la celesta dei tocchi,
+   campanellini a tempo e accompagnamento oom-pah-pah di basso
+   e accordi, tutto generato via codice, nessun file audio.
+   Niente fanfare o arpeggi generici al posto della canzone.
+   LAYOUT, PUNTO FERMO: l'esperienza sta tutta in una sola
+   schermata (100svh), senza scroll, su mobile come su desktop.
+   L'albero è bello grosso ma occupa solo la parte alta, fino
+   a circa il 63% dell'altezza; sotto c'è una fascia riservata
+   ai testi. Nessuna scritta deve mai finire sopra l'albero.
+7. Nella fascia sotto l'albero compare il messaggio finale:
    «Grazie per aver acceso quest'anno. Buon Natale.»
-   con una riga secondaria: «Che il prossimo anno trovi sempre
-   una luce accesa, anche nelle notti più lunghe.»
+   Il messaggio però guarda la data di apertura (data locale
+   del dispositivo di chi lo apre), perché l'augurio viaggia
+   via mail e c'è chi lo apre prima di Natale, chi a Natale e
+   chi dopo, magari dopo Capodanno:
+   - dal 1° al 23 dicembre: «Buon Natale.» e riga secondaria
+     «L'hai aperta il [giorno] dicembre, in anticipo sul
+     Natale: le luci sono già accese per te.»;
+   - il 24 dicembre: «Buon Natale.» e «L'hai aperta il
+     24 dicembre, la vigilia di Natale: le luci sono già
+     accese per te.»;
+   - il 25 dicembre: «Buon Natale.» e «L'hai aperta proprio
+     a Natale, il 25 dicembre: le luci sono accese per te.»;
+   - dal 26 al 31 dicembre: l'augurio diventa «Buon anno.» e
+     la riga secondaria lo fa notare con la data: «L'hai
+     aperta il [giorno] dicembre, a Natale già passato: le
+     luci restano accese per l'anno che arriva.»;
+   - a gennaio: «Buon anno.» e «L'hai aperta il [giorno]
+     gennaio, a Natale già passato: le luci sono rimaste
+     accese per te.» (il 1° gennaio scritto «1° gennaio»);
+   - da febbraio a novembre, per chi arriva molto tardi:
+     «Buon anno, comunque.» e «L'hai aperta il [data], ben
+     dopo Natale: le luci ti aspettavano ancora.»
+   La data va ricalcolata quando l'albero si completa, non
+   solo al caricamento (chi inizia la sera del 25 e finisce
+   dopo mezzanotte deve ricevere il Buon anno). Lo sfondo PNG
+   riporta lo stesso augurio e la stessa riga con la data.
    [MODIFICA PURE IL MESSAGGIO, RESTANDO GENERICO]
 8. Dopo il finale, la pagina resta viva e toccare ancora il
    cielo deve valere la pena, non essere un effetto a vuoto:
-   una call to action gialla, luminosa e lampeggiante sotto il
-   messaggio lo dice in chiaro («Non è finita: tocca ancora lo schermo. Dove
-   vuoi, un tocco alla volta: ogni tocco ti regala una frase
-   d'augurio. Ce ne sono 12 da scoprire.») e si aggiorna a
+   sotto il messaggio, una semplice scritta gialla piccola che
+   lampeggia (NON un pulsante giallo) lo dice in chiaro
+   («Non è finita: tocca ancora lo schermo», con sotto, fermo
+   e leggibile, il conteggio «Ogni tocco ti regala una frase
+   d'augurio · 0 di 12») e si aggiorna a
    ogni frase ricevuta («Continua a toccare lo schermo: hai
-   ricevuto 3 frasi su 12…», fino a «Hai ricevuto tutte le 12
-   frasi»); ogni tocco fa rispondere l'albero — un'onda
-   di luce ravviva le luci in ordine di distanza dal tocco,
-   anelli si allargano dal punto toccato, una cometa sale in
-   arco verso la stella in cima e la fa scintillare, l'aurora
-   si ravviva per qualche secondo e due nuovi ornamenti
-   colorati restano accesi tra i rami (compresi nello sfondo
-   PNG). A ogni tocco compare anche un augurio in bella
-   tipografia vicino al dito: dodici in tutto (Serenità,
+   ricevuto 3 frasi su 12», fino a «Hai ricevuto tutte le 12
+   frasi»); ogni tocco fa rispondere l'albero con una
+   coreografia diversa tra palline e stelle — dodici in
+   rotazione, una per augurio: onda dal punto toccato,
+   spirale, cascata dall'alto, salita verso la cima, serpente
+   sulle ghirlande, ali dal centro, pioggia di stelle,
+   costellazione che collega le luci, battito a tempo,
+   vortice, fontana di scintille dalle palline e corona.
+   Palline e stelle si accendono e si muovono (dondolano,
+   saltano, si allargano, pulsano) in ordine diverso ogni
+   volta, a passi di un ottavo; l'aurora si ravviva e due
+   palline nuove restano appese ai rami (comprese nello
+   sfondo PNG), finché l'albero non è tutto vestito. A ogni tocco compare anche la parola d'augurio in
+   bella tipografia esattamente dove si è toccato, centrata
+   sul punto del tocco (con un alone scuro morbido per restare
+   leggibile anche sopra i rami; rientra solo quel tanto che
+   basta a non essere tagliata ai bordi): dodici in tutto (Serenità,
    Salute, Gioia, Amore, Pace, Fortuna, Speranza, Famiglia,
    Sogni, Gratitudine, Meraviglia, Luce), contati
    nell'indicatore in alto («3 di 12 auguri accesi»); al
    dodicesimo, un piccolo gran finale — scintille su tutto
    l'albero, accordo pieno, campanellini e la frase «Che
-   siano tutti tuoi.». La musica sale in arpeggio sulle note
-   dell'accordo in corso, dal registro del tocco verso l'alto,
-   come la luce verso la cima. Tocchi rapidissimi non devono
+   siano tutti tuoi.». Tutto è a tempo di Jingle Bells
+   (circa 143 bpm, un ottavo ogni 210 ms): mentre la canzone
+   suona l'albero respira sul battito, ogni coreografia parte
+   sul prossimo ottavo e le note del tocco — profilo diverso
+   per coreografia, piano, per non coprirla — pescano
+   dall'accordo della battuta in cui cadono (Do, Fa, Sol,
+   Sol7, con il cambio Fa-Do a metà battuta). Finita la
+   canzone resta lo stesso tempo, in arpeggio sull'accordo
+   del pad. La parola d'augurio invece compare subito, senza
+   aspettare il tempo. Tocchi rapidissimi non devono
    impastare il suono. Pulsanti sempre disponibili:
    «Ricomincia» (azzera anche auguri e ornamenti), «Scarica
    sfondo PNG», suono on/off. Anche da tastiera (Invio o
@@ -884,8 +1022,20 @@ AUDIO
 - Accompagnamento: pad d'archi (voci detunate in un passa-basso
   che respira lentamente), basso morbido sulla tonica e un
   arpeggio sommesso da music box sulle note dell'accordo, con
-  micro-variazioni di tempo e volume. Al finale: piccola
-  fanfara ascendente, accordo pieno e campanellini.
+  micro-variazioni di tempo e volume.
+- Al finale, quando esce l'albero: Jingle Bells, ritornello
+  completo (Mi Mi Mi- Mi Mi Mi- Mi Sol Do Re Mi--- Fa Fa Fa.
+  Fa Fa Mi Mi Mi Mi Mi Re Re Mi Re- Sol- e seconda metà che
+  chiude in Do; ritmo con i puntati su «all» e «fun» e gli
+  ottavi su «in a»). Celesta in primo piano, campanellini da
+  slitta a ottavi con accento sul tempo, basso e accordi
+  oom-pah-pah (Do, Fa, Sol/Sol7). Il pad si abbassa e smette
+  di programmare accordi finché la canzone non finisce, poi
+  riprende; le note della canzone vanno su un bus dedicato
+  senza eco ritmica, così «Ricomincia» la ferma pulita anche
+  a metà e il tempo resta nitido. Se l'audio era spento o
+  saltato, la canzone parte appena lo si riattiva con
+  l'albero già acceso, al posto dell'arpeggio di conferma.
 - Sblocco robusto, è il punto dove queste pagine di solito
   falliscono in silenzio: crea e riprendi l'AudioContext dentro
   il gesto dell'utente (resume() esplicito a ogni interazione,
@@ -919,7 +1069,10 @@ DETTAGLI VISIVI
 - Animazioni lente e morbide; niente effetti frenetici.
 
 ACCESSIBILITÀ E PERFORMANCE
-- Layout responsive senza scroll orizzontale; bersagli toccabili
+- Layout responsive senza scroll orizzontale e con l'esperienza
+  intera in una schermata (100svh): albero grande nella parte
+  alta, fascia di testo riservata in basso, nessuna scritta
+  sopra l'albero; bersagli toccabili
   di almeno 44px; controlli raggiungibili col pollice su mobile.
 - Tastiera: Invio o Spazio accende una luce; focus visibile;
   progresso annunciato con aria-live.
@@ -934,12 +1087,28 @@ CRITERI DI ACCETTAZIONE
   sbagliata non rivela nulla; prima del primo tocco il pannello
   audio è ben visibile e il cielo resta inattivo finché non si
   sceglie (su iPhone, promemoria silenzioso e volume); 18 tocchi
-  completano l'albero;
-  il messaggio finale compare; toccando ancora, le luci
-  rispondono a onda, gli ornamenti restano accesi e gli
-  auguri avanzano fino al gran finale del dodicesimo; lo
-  sfondo PNG si scarica e si apre; ricomincia azzera tutto,
-  auguri compresi; il suono si spegne e riaccende.
+  completano l'albero, bello grosso nella parte alta della
+  schermata; il messaggio finale e la scritta gialla
+  lampeggiante compaiono solo nella fascia riservata in basso,
+  mai sopra l'albero, e tutto sta in una schermata senza scroll;
+  la parola d'augurio invece compare esattamente dove si è
+  toccato, centrata sul punto del tocco;
+  l'albero nasce già vestito di palline lucide e colorate;
+  toccando ancora, palline e stelle fanno ogni volta una
+  coreografia diversa, a tempo di Jingle Bells (partenza sul
+  prossimo ottavo, note sull'accordo della battuta), altre
+  palline restano appese e gli auguri avanzano fino al gran
+  finale del dodicesimo; lo
+  sfondo PNG si scarica e si apre, con l'augurio giusto per
+  la data di apertura (Buon Natale in anticipo o a Natale,
+  Buon anno dopo Natale e dopo Capodanno, data scritta in
+  chiaro nella riga secondaria: da verificare cambiando la
+  data del dispositivo); ricomincia azzera tutto,
+  auguri compresi; il suono si spegne e riaccende. Appena
+  l'albero è completo parte Jingle Bells (ritornello intero,
+  riconoscibile, senza il pad a litigarci sopra); ricomincia
+  a metà canzone la ferma pulita; con l'audio saltato,
+  riattivarlo a albero acceso fa partire la canzone.
 - Nel sorgente pubblicato non compaiono password né messaggio
   in chiaro.
 - Nessuna richiesta di rete verso domini esterni.
@@ -980,9 +1149,9 @@ CONSEGNA
   // per cambiarla, node tools/prepara.mjs (vedi README).
   var GATE = {
     iterations: 210000,
-    salt: "8tulkDmzAaspxABpMw2qNw==",
-    iv: "pz/i6yF8rTbrAXIl",
-    data: "pv0dNTMc2jNfhnw5msrsst8hhnYp3IyPbGKxTYvuLHjOHVaPxkkChvU6plFoJT7rt2GJ+NnrBCkT2OztgzvB16/52VYj1TaI/NaD4koFAe7DxwjkGQeZwidBrzH9tO6wU0egG0MLK9UznsqYDD71wAO00d4NGvXbn5Dpcj31tIQXgRvHgcpYLABizW+uEHvE9Shj0kkwzQizyEBh7c2DrgktnD37hW+K5Sl6BFwg8W+pPS2WGCIYfZnhz8WE/aFyfoZZ5a5LGXNMM/VM0Xv0UsKypCpkMna98TAEIryNRAwjN/hS46fWKFAqe6P5bJDq2Tj6PeHc1x1ZNZo4Trg3X9MZGb4iezjOJmeXfh12LRYl3oU1i/rLc0PkMW9Ryh2tqxCJEVG3o/31E3Yk2yG1o3gaf0Zpq+/zDIQQ9fstgO959l9o+ioGnVUEhlrVRJbF5Atwxrq393HrpMLbYtglvMbb8mPFgSsmr3Ooji+Ny1Cg0q9YD/v3Pb9hv6YcdlPn5HxT2AeqVZmStvFBWmgvcW+DRFXT5w8ptFPRDnkWcHY9OmYYjYw9YQdcez4CTqW8dvo1iNyGJGoIrxXfdA/GmSs0NDnw8/kO8cQHu6J5IuVW689byxpqBiI3gky5tgJXpJeyvzwWjBQT28fQJOyVbAFSJdTiIpOyFPKyTdMgTJ9OgI6+e2mHA+L29vN1cE4CjfX1po/1"
+    salt: "LjhcfqlhHUlJ5VqPROTtYA==",
+    iv: "e7+Ci0xRop76EXQQ",
+    data: "+MAAeYlD0zLJqtDLWLSHpmZjkqUsWqEJ5bOJ5+myQgEPrm02QF6oHlyQMXQhI38sBn8ifrz6zb616BINniyvKpPPhdQ5Zf05BDGZ8+5MUCPRkv+ythz+0WkrwR1CuMJGKPHdCgBcQTIHgXziBkcHDHOT2OH25dfwoulaGe6wQwy2e/wqc+v0z8/85k90lzBSJQnaaFp5nV6wkLax3QGRIL5n+Z1hGwnLyIPJthG6JvaKCxxGupDoO1/WgDMZR/euNKeu+ZD5UfYcbXTBIL1ZD1Ahe1i/h7gcHba5uxTnuyP2hnl098mIC9xiuclsOJEdp359y+Q1nETI6RNUt5QRW3nPUP4GPUnMJW6+5qX1ulWnEXxKQ5USuJgepVYe1A60Kns7jV4Aa5GKlNqGveSgr9GlF4tGhbhkDD5wmBNd/9b6QfkSUKSSGObvoznF2MFy/JAVlzdVYqhjsWwrvDujx8O4hlAi+IXxF8FP6YOWj21iS1EfE4yml1KBzJlj3rOCWhjaeg0ABxpIDqk9I15gbaNruGTbdd4ZdFNR8i4bc3qvtVXQtYgp/h9Z4cCCs1qzMJkzDUKsAhyuYzV/8WRFuN2eFouP1ZQT1Hgsj7eQWV2bp4zZuOl+umVdz3+u4B24g0gaGE/JDOYGs8d6THxbwlFHeJuLm0eYoPVYEWeX6QRfdb2EfL9FrxPHbkfIdQneJrizgqfBDdpiN1m/Macpsl314xhAI9awYve0MH71iSEdzEVT8nTaumxJ0eDqR8nT4tExe6dqn0YEash4ucqPPEmNBK/QVMGj9/S8u6EwaBV8pPacXuIU/Vv8OGzO3VwnX8bMfX4f4vHXG+hrcrcUcLGyFezGvcs9HwzQ0l0gm+ReBRwMLp2tan3eV+guqKKFcCyCYLXqiuD4lT1ho5iC8WT09GaAQspP8izwLKJe5bOc897fkmoDlxgiqtxPm+Hh1oERSAYvEO9JQE4+UiawGQO929jQM/bwFywnDH2atsDm27dWNUQw6IZWe+70IAkFLXKzZns58TK3+Rq2Mf/lbf6C1f0KYIbQt3uqyrkn/gH0fUQlqN66Nd7wxmVVF6I9mEb/gb3UDZZxTL4rzouF0nJ0F5uVZbgCQ6fVXm7NbhQDyxdn4am1nHU3zLVbpLYOugmS/wsDuXRsn1VC14hXdNDNZvSBHrFBIjPqrNIqthv8sdq6u4RBSqw4I3/R1vqOk69Y9hbZPzmsFoFv8VT+7GYZNwmpVs85sWOHd4+ko62bdz7y4pwYl034289bnPDB1KsRzLc3OYn91bKcIcTjJVr6ypYk8kQ8rTDL7RbovQL77tFn4fScVpSwANHxINuEkoCmi8rsGe98FOF1sEouxbQRbH1jNFiLvv2tMHIxKUEXoRq2u2gVWECmNvbYshRO2UFAS8zteYLGiFxD5g=="
   };
 
   var TARGET = 18;
@@ -1015,31 +1184,56 @@ CONSEGNA
   var lastDrag = null;
   var keyboardCount = 0;
 
-  // Dopo il finale: ogni tocco fa rispondere l'albero e accende un
-  // augurio. Onde, comete verso la stella in cima, ornamenti che
-  // restano accesi e dodici parole, con un gran finale all'ultima.
+  // Dopo il finale: ogni tocco fa rispondere l'albero con una
+  // coreografia diversa tra palline e stelle e accende un augurio.
+  // Dodici parole, con un gran finale all'ultima, tutto a tempo
+  // di Jingle Bells.
+  var finalGreetingEl = document.getElementById("finalGreeting");
+  var finalNoteEl = document.getElementById("finalNote");
   var wishEl = document.getElementById("wish");
+  var wishLayer = document.getElementById("wishLayer");
   var finalCta = document.getElementById("finalCta");
   var finalCtaTitle = document.getElementById("finalCtaTitle");
   var finalCtaSub = document.getElementById("finalCtaSub");
   var WISHES = [];
   var sealed = null;
   var wishCount = 0;
-  var ornaments = []; // {u, v, color, phase, born, flareAt}
+  var responseCount = 0; // coreografia diversa a ogni tocco (12 in rotazione)
+  var ornaments = []; // palline: {u, v, color, phase, born, flareAt, motion, motionAt, motionDur, size}
   var ripples = [];   // {x, y, start, color}
   var comets = [];    // {x0, y0, x1, y1, start, dur, color}
+  var effects = [];   // coreografie speciali {kind, start, dur, color, x, y, pts}
   var auroraBoost = 0;
   var lastResponseAt = 0;
-  var ORNAMENT_COLORS = ["#f2c879", "#ff9d9d", "#cfe4ff", "#9fe8c9", "#ffe3ec", "#fff6e0"];
+  var ORNAMENT_COLORS = ["#e5484d", "#f2c879", "#2fbfa0", "#6db3ff",
+    "#ff8fb5", "#fff1c9", "#b18cff"];
   // Posizioni dentro la sagoma dell'albero (coordinate unitarie).
+  // Le prime 25 palline vestono l'albero appena si forma; le altre
+  // 24 si aggiungono due a ogni augurio, fino a riempirlo del tutto.
+  var BASE_BAUBLES = 25;
   var ORNAMENT_POINTS = [
     [0.46, 0.27], [0.55, 0.27],
     [0.40, 0.34], [0.50, 0.34], [0.60, 0.34],
     [0.36, 0.40], [0.46, 0.40], [0.56, 0.40], [0.65, 0.40],
     [0.32, 0.47], [0.43, 0.47], [0.54, 0.47], [0.64, 0.47], [0.71, 0.47],
     [0.28, 0.54], [0.39, 0.54], [0.50, 0.54], [0.61, 0.54], [0.72, 0.54],
-    [0.24, 0.61], [0.35, 0.61], [0.46, 0.61], [0.57, 0.61], [0.68, 0.61], [0.76, 0.61]
+    [0.24, 0.61], [0.35, 0.61], [0.46, 0.61], [0.57, 0.61], [0.68, 0.61], [0.76, 0.61],
+    [0.44, 0.305], [0.57, 0.305],
+    [0.35, 0.37], [0.50, 0.37], [0.65, 0.37],
+    [0.33, 0.44], [0.47, 0.44], [0.60, 0.44], [0.68, 0.44],
+    [0.29, 0.505], [0.37, 0.505], [0.50, 0.505], [0.63, 0.505], [0.72, 0.505],
+    [0.22, 0.575], [0.33, 0.575], [0.44, 0.575], [0.56, 0.575], [0.67, 0.575], [0.78, 0.575],
+    [0.29, 0.655], [0.41, 0.655], [0.53, 0.655], [0.65, 0.655]
   ];
+  function makeBauble(idx, born){
+    return {
+      u: ORNAMENT_POINTS[idx][0], v: ORNAMENT_POINTS[idx][1],
+      color: ORNAMENT_COLORS[idx % ORNAMENT_COLORS.length],
+      phase: (idx * 2.39996) % (Math.PI * 2),
+      size: 0.88 + ((idx * 37) % 5) * 0.07,
+      born: born, flareAt: 0, motion: -1, motionAt: 0, motionDur: 950
+    };
+  }
 
   var PALETTE = ["#fff6e0", "#f2c879", "#cfe4ff", "#ffe3ec", "#ffffff"];
 
@@ -1054,10 +1248,18 @@ CONSEGNA
     [0.46, 0.73], [0.54, 0.73]
   ];
 
+  // L'albero sta tutto nella zona alta della schermata: la sagoma
+  // (che nel riquadro unitario va da y=0.10 a y=0.76) occupa
+  // dall'8,2% al 63,5% dell'altezza, così sotto resta la fascia
+  // riservata ai testi e nessuna scritta finisce sopra i rami.
+  // La larghezza cresce finché lo consente l'altezza: l'albero
+  // resta bello grosso su mobile e su desktop.
   function treeBox(w, h){
-    var bw = Math.min(w * 0.88, h * 0.55);
-    var bh = h * 0.78;
-    return { cx: w / 2, top: h * 0.02, w: bw, h: bh };
+    var treeTop = h * 0.082;
+    var treeBottom = h * 0.635;
+    var bh = (treeBottom - treeTop) / 0.66;
+    var bw = Math.min(w * 0.98, h * 0.64);
+    return { cx: w / 2, top: treeTop - 0.10 * bh, w: bw, h: bh };
   }
   function treeXY(box, p){
     return [box.cx + (p[0] - 0.5) * box.w, box.top + p[1] * box.h];
@@ -1135,7 +1337,7 @@ CONSEGNA
      volutamente ridondante (resume esplicito, buffer silenzioso,
      audioSession "playback") perché su iPhone e nelle webview il
      contesto nasce spesso sospeso o mutato dal tasto silenzioso. */
-  var audioCtx = null, master = null, padGain = null;
+  var audioCtx = null, master = null, padGain = null, arpGain = null;
   var verb = null, echoSend = null, noiseBuffer = null;
   var muted = false, audioStarted = false, padStep = 0, padTimer = null;
   var activeVoices = 0;
@@ -1144,6 +1346,27 @@ CONSEGNA
   // senza audio) e si riarma a ogni "Ricomincia" se l'audio è spento.
   var audioGateArmed = true, audioSkipped = false;
   var gateHideTimer = null, gateNudgeTimer = null, readyTimer = null;
+  // Jingle Bells del finale: bus dedicato per poterla fermare
+  // pulita a "Ricomincia" anche con le note già programmate.
+  var jingleBus = null, jingleTimer = null;
+  var jinglePlaying = false, jinglePending = false, jinglePlayed = false;
+  // Il tempo della canzone è anche il tempo delle coreografie:
+  // circa 143 bpm, un ottavo ogni 210 ms. I tocchi dopo il finale
+  // partono sul prossimo ottavo e le note seguono l'accordo in corso.
+  var JINGLE_BEAT = 0.42;
+  var jingleStartAt = 0; // istante (orologio audio) del primo tempo
+  var JINGLE_BARS = ["C", "C", "C", "C", "F", "FC", "G", "G",
+    "C", "C", "C", "C", "F", "FC", "G7", "C"];
+  function jingleChordTones(beatPos){
+    var bar = Math.floor(beatPos / 4) % JINGLE_BARS.length;
+    if (bar < 0) bar += JINGLE_BARS.length;
+    var name = JINGLE_BARS[bar];
+    if (name === "FC") name = (beatPos % 4) >= 2 ? "C" : "F";
+    if (name === "F") return [523.25, 698.46, 880.00, 1046.50];
+    if (name === "G") return [587.33, 783.99, 987.77, 1174.66];
+    if (name === "G7") return [587.33, 698.46, 783.99, 987.77];
+    return [523.25, 659.25, 783.99, 1046.50]; // Do maggiore
+  }
 
   // Giro armonico caldo. Ogni accordo porta con sé le note "giuste"
   // per la melodia: i tocchi pescano sempre da lì, così qualunque
@@ -1255,6 +1478,11 @@ CONSEGNA
       padVerb.gain.value = 0.35;
       padGain.connect(padVerb);
       padVerb.connect(verb);
+      // Bus dell'arpeggio music box: si abbassa insieme al pad
+      // quando parte Jingle Bells, note già programmate comprese.
+      arpGain = audioCtx.createGain();
+      arpGain.gain.value = 1;
+      arpGain.connect(master);
 
       // Buffer silenzioso: sblocca l'audio sulle vecchie webview iOS.
       var unlock = audioCtx.createBufferSource();
@@ -1275,14 +1503,20 @@ CONSEGNA
   // (le acute svaniscono prima, come in uno strumento vero), un
   // pizzico di rumore per l'attacco del martelletto, posizione
   // stereo secondo il punto toccato, riverbero ed eco in mandata.
-  function playNote(freq, when, dur, vol, pan){
+  // Con un bus dedicato (Jingle Bells) la nota è programmata in
+  // anticipo: niente conteggio delle voci attive, niente eco
+  // ritmica a impastare il tempo, e il bus si può spegnere in
+  // blocco a "Ricomincia".
+  function playNote(freq, when, dur, vol, pan, bus){
     if (!audioCtx || muted) return;
     resumeAudio();
     dur = dur || 2.6;
     vol = vol || 0.5;
-    if (activeVoices > 16) vol *= 0.55; // trascinamenti fitti: niente fango
-    activeVoices++;
-    setTimeout(function(){ activeVoices--; }, (dur + (when || 0)) * 1000);
+    if (!bus){
+      if (activeVoices > 16) vol *= 0.55; // trascinamenti fitti: niente fango
+      activeVoices++;
+      setTimeout(function(){ activeVoices--; }, (dur + (when || 0)) * 1000);
+    }
     var t = audioCtx.currentTime + (when || 0) + 0.01;
 
     var out = audioCtx.createGain();
@@ -1294,12 +1528,12 @@ CONSEGNA
       out.connect(panner);
       dest = panner;
     }
-    dest.connect(master);
+    dest.connect(bus || master);
     var verbSend = audioCtx.createGain();
     verbSend.gain.value = 0.5;
     dest.connect(verbSend);
     verbSend.connect(verb);
-    dest.connect(echoSend);
+    if (!bus) dest.connect(echoSend);
 
     var partials = [
       { mult: 1,    type: "sine",     level: 1,    decay: 1 },
@@ -1387,11 +1621,192 @@ CONSEGNA
     }
   }
 
+  // Un colpo di campanellini da slitta, a tempo: è il battito di
+  // Jingle Bells (e il suo annuncio mentre le stelle migrano).
+  function playSleighBell(when, vol, pan, bus){
+    if (!audioCtx || muted || !noiseBuffer) return;
+    var t = audioCtx.currentTime + (when || 0) + 0.01;
+    var src = audioCtx.createBufferSource();
+    src.buffer = noiseBuffer;
+    src.playbackRate.value = 2.4;
+    var hp = audioCtx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 6500;
+    var g = audioCtx.createGain();
+    g.gain.setValueAtTime(vol || 0.03, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+    src.connect(hp);
+    hp.connect(g);
+    var dest = g;
+    if (audioCtx.createStereoPanner){
+      var panner = audioCtx.createStereoPanner();
+      panner.pan.value = Math.max(-0.75, Math.min(0.75, pan || 0));
+      g.connect(panner);
+      dest = panner;
+    }
+    dest.connect(bus || master);
+    var verbSend = audioCtx.createGain();
+    verbSend.gain.value = 0.25;
+    dest.connect(verbSend);
+    verbSend.connect(verb);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + 0.1);
+  }
+
+  function stageVisible(){
+    var rect = stage.getBoundingClientRect();
+    return rect.bottom > window.innerHeight * 0.25 &&
+      rect.top < window.innerHeight * 0.75;
+  }
+  // Il pad si ferma mentre suona Jingle Bells e riprende dopo,
+  // solo se il cielo è ancora in vista e l'audio è acceso.
+  function resumePad(){
+    if (!audioCtx || !audioStarted || muted || !padGain) return;
+    padGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    padGain.gain.setTargetAtTime(stageVisible() ? 0.9 : 0.0,
+      audioCtx.currentTime, 0.8);
+    if (arpGain){
+      arpGain.gain.cancelScheduledValues(audioCtx.currentTime);
+      arpGain.gain.setTargetAtTime(1, audioCtx.currentTime, 0.8);
+    }
+    startPad();
+  }
+  function stopJingleBells(){
+    clearTimeout(jingleTimer);
+    jingleTimer = null;
+    var wasActive = jinglePlaying || jinglePending;
+    jinglePlaying = false;
+    jinglePending = false;
+    jingleStartAt = 0;
+    if (jingleBus && audioCtx){
+      var bus = jingleBus;
+      jingleBus = null;
+      bus.gain.cancelScheduledValues(audioCtx.currentTime);
+      bus.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+      setTimeout(function(){ try { bus.disconnect(); } catch (err) {} }, 450);
+    }
+    if (wasActive) resumePad();
+  }
+
+  /* Jingle Bells, quando esce l'albero: il ritornello completo
+     (16 battute in Do maggiore, melodia del 1857 di dominio
+     pubblico) suonato dalla stessa celesta dei tocchi, con
+     campanellini da slitta a tempo e un accompagnamento
+     oom-pah-pah di basso e accordi. Niente file audio: le note
+     sono programmate sul bus dedicato, il pad si abbassa e si
+     ferma per non litigare con la canzone, e a "Ricomincia" il
+     bus si spegne in blocco. Se l'audio era spento o saltato,
+     parte appena lo si riattiva con l'albero già acceso. */
+  function playJingleBells(){
+    jinglePending = false;
+    if (!audioCtx || muted || jinglePlaying) return false;
+    resumeAudio();
+    jinglePlaying = true;
+    jinglePlayed = true;
+
+    clearTimeout(padTimer);
+    padTimer = null;
+    if (padGain){
+      padGain.gain.cancelScheduledValues(audioCtx.currentTime);
+      padGain.gain.setTargetAtTime(0.1, audioCtx.currentTime, 0.5);
+    }
+    if (arpGain){
+      arpGain.gain.cancelScheduledValues(audioCtx.currentTime);
+      arpGain.gain.setTargetAtTime(0.08, audioCtx.currentTime, 0.4);
+    }
+    if (!jingleBus){
+      jingleBus = audioCtx.createGain();
+      jingleBus.gain.value = 1;
+      jingleBus.connect(master);
+    }
+    var bus = jingleBus;
+    var BEAT = JINGLE_BEAT; // circa 143 bpm: slitta allegra, celesta chiara
+    jingleStartAt = audioCtx.currentTime + 0.01; // playNote aggiunge 10 ms
+
+    // Melodia: nota + durata in battiti. Mi Mi Mi- / Mi Mi Mi- /
+    // Mi Sol Do Re / Mi--- / Fa Fa Fa. Fa / Fa Mi Mi Mi Mi /
+    // Mi Re Re Mi / Re- Sol- ... e la seconda metà chiude in Do.
+    var NOTES = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99 };
+    var melody = ("E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D0.5 E4 " +
+      "F1 F1 F1.5 F0.5 F1 E1 E1 E0.5 E0.5 E1 D1 D1 E1 D2 G2 " +
+      "E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D0.5 E4 " +
+      "F1 F1 F1.5 F0.5 F1 E1 E1 E0.5 E0.5 G1 G1 F1 D1 C4").split(" ");
+    var beat = 0;
+    melody.forEach(function(token){
+      var dur = parseFloat(token.slice(1));
+      var accent = beat % 4 === 0;
+      playNote(NOTES[token.charAt(0)], beat * BEAT,
+        Math.min(3.4, 0.95 + dur * 0.6), accent ? 0.38 : 0.34, 0, bus);
+      beat += dur;
+    });
+
+    // Armonia battuta per battuta; "FC" cambia accordo a metà
+    // battuta (Fa sul primo tempo, poi Do), come vuole la melodia.
+    var CHORDS = {
+      C:  { bass: 130.81, tones: [261.63, 329.63, 392.00] },
+      F:  { bass: 87.31,  tones: [174.61, 220.00, 261.63] },
+      G:  { bass: 98.00,  tones: [196.00, 246.94, 293.66] },
+      G7: { bass: 98.00,  tones: [196.00, 246.94, 349.23] }
+    };
+    var bars = JINGLE_BARS;
+    bars.forEach(function(name, bar){
+      var at = bar * 4 * BEAT;
+      var first = CHORDS[name === "FC" ? "F" : name];
+      var second = CHORDS[name === "FC" ? "C" : name];
+      if (bar === bars.length - 1){
+        // Battuta finale: basso e accordo che sale verso la cima.
+        playNote(first.bass, at, 3.6, 0.24, 0, bus);
+        [261.63, 329.63, 392.00, 523.25].forEach(function(freq, i){
+          playNote(freq, at + i * BEAT, 3.2, 0.13 + i * 0.03,
+            -0.3 + i * 0.2, bus);
+        });
+        return;
+      }
+      playNote(first.bass, at, 2.0, 0.2, 0, bus);
+      playNote(first.tones[1], at + BEAT, 1.5, 0.055, -0.3, bus);
+      playNote(first.tones[2], at + BEAT, 1.5, 0.055, 0.3, bus);
+      playNote(name === "FC" ? second.bass : first.bass * 1.5,
+        at + 2 * BEAT, 1.8, 0.13, 0, bus);
+      playNote(second.tones[1], at + 3 * BEAT, 1.5, 0.055, 0.3, bus);
+      playNote(second.tones[2], at + 3 * BEAT, 1.5, 0.055, -0.3, bus);
+    });
+
+    // Campanellini a ottavi per tutta la corsa, accento sul tempo.
+    for (var b = 0; b < 64; b++){
+      playSleighBell(b * BEAT, b % 4 === 0 ? 0.042 : 0.03,
+        b % 2 ? 0.35 : -0.35, bus);
+      if (b < 60) playSleighBell((b + 0.5) * BEAT, 0.016,
+        b % 2 ? -0.35 : 0.35, bus);
+    }
+    // Scintilla finale sulla stella in cima, a canzone chiusa.
+    playNote(1046.50, 64 * BEAT + 0.05, 3.4, 0.16, 0, bus);
+    for (var s = 0; s < 10; s++){
+      playSleighBell(64 * BEAT + s * 0.085, 0.04 * (1 - s / 16),
+        s % 2 ? 0.4 : -0.4, bus);
+    }
+
+    clearTimeout(jingleTimer);
+    jingleTimer = setTimeout(function(){
+      jinglePlaying = false;
+      jingleStartAt = 0;
+      jingleTimer = null;
+      if (jingleBus === bus){
+        jingleBus = null;
+        setTimeout(function(){ try { bus.disconnect(); } catch (err) {} }, 600);
+      }
+      resumePad();
+    }, (64 * BEAT + 1.8) * 1000);
+    return true;
+  }
+
   // Accompagnamento: pad d'archi in crossfade (seghe detunate in un
   // passa-basso che respira lentamente), basso morbido sulla tonica
   // e un arpeggio da music box che ricama sulle note dell'accordo.
   function schedulePadChord(){
     if (!audioCtx) return;
+    // Mentre Jingle Bells sta per partire o sta suonando, il pad
+    // non programma nuovi accordi: riprende a canzone finita.
+    if (jinglePlaying || jinglePending){ padTimer = null; return; }
     var chord = PAD_CHORDS[padStep % PAD_CHORDS.length];
     padStep++;
     var t = audioCtx.currentTime + 0.05;
@@ -1452,7 +1867,7 @@ CONSEGNA
       pattern.forEach(function(toneIdx, i){
         var human = (Math.random() - 0.5) * 0.05;
         playNote(chord.tones[toneIdx], 0.7 + i * 0.82 + human, 2.6,
-          0.05 + Math.random() * 0.025, (i % 2 ? 0.35 : -0.35));
+          0.05 + Math.random() * 0.025, (i % 2 ? 0.35 : -0.35), arpGain);
       });
     }
     padTimer = setTimeout(schedulePadChord, 7000);
@@ -1469,7 +1884,8 @@ CONSEGNA
       if (!audioCtx || !padGain) return;
       var visible = entries[0].isIntersecting;
       padGain.gain.cancelScheduledValues(audioCtx.currentTime);
-      padGain.gain.setTargetAtTime(visible ? 0.9 : 0.0, audioCtx.currentTime, 0.6);
+      padGain.gain.setTargetAtTime(
+        visible ? (jinglePlaying ? 0.1 : 0.9) : 0.0, audioCtx.currentTime, 0.6);
     }, { threshold: 0.25 }).observe(stage);
   }
   document.addEventListener("visibilitychange", function(){
@@ -1487,18 +1903,17 @@ CONSEGNA
     if (wishCount >= WISHES.length){
       finalCta.classList.add("done");
       finalCtaTitle.textContent = "Hai ricevuto tutte le 12 frasi";
-      finalCtaSub.textContent = "L’albero resta acceso per te: tocca ancora lo schermo per farlo brillare.";
+      finalCtaSub.textContent = "L’albero resta acceso per te: tocca ancora per farlo brillare.";
     } else if (wishCount > 0){
       finalCta.classList.remove("done");
       finalCtaTitle.textContent = "Continua a toccare lo schermo";
-      finalCtaSub.textContent = (wishCount === 1
+      finalCtaSub.textContent = wishCount === 1
         ? "Hai ricevuto 1 frase su 12"
-        : "Hai ricevuto " + wishCount + " frasi su 12") +
-        ": ogni nuovo tocco te ne regala un’altra.";
+        : "Hai ricevuto " + wishCount + " frasi su 12";
     } else {
       finalCta.classList.remove("done");
       finalCtaTitle.textContent = "Non è finita: tocca ancora lo schermo";
-      finalCtaSub.textContent = "Dove vuoi, un tocco alla volta: ogni tocco ti regala una frase d’augurio. Ce ne sono 12 da scoprire.";
+      finalCtaSub.textContent = "Ogni tocco ti regala una frase d’augurio · 0 di 12";
     }
   }
   function updateProgress(){
@@ -1520,15 +1935,68 @@ CONSEGNA
     }
   }
 
-  function spawnBurst(x, y, color, count, power){
+  /* Il messaggio finale guarda la data di apertura (ora locale
+     di chi lo apre): l'augurio viaggia via mail, c'è chi lo apre
+     prima di Natale, chi a Natale e chi dopo, magari dopo
+     Capodanno. Dopo Natale l'augurio diventa Buon anno e la
+     riga secondaria lo fa notare con la data scritta in chiaro;
+     prima e a Natale, la stessa riga nota l'anticipo o il
+     giorno esatto. Da febbraio a novembre, per chi arriva
+     molto tardi, resta un Buon anno comunque. */
+  var MONTHS_IT = ["gennaio", "febbraio", "marzo", "aprile", "maggio",
+    "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre",
+    "dicembre"];
+  function finalGreetingFor(now){
+    var g = sealed && sealed.greetings;
+    if (!g) return { greeting: "", note: "" };
+    var month = now.getMonth();
+    var day = now.getDate();
+    var dateLabel = (month === 0 && day === 1)
+      ? "1° gennaio"
+      : day + " " + MONTHS_IT[month];
+    function note(template){
+      return template.replace("{date}", dateLabel);
+    }
+    if (month === 11 && day < 24){
+      return { greeting: g.natale, note: note(g.early) };
+    }
+    if (month === 11 && day === 24){
+      return { greeting: g.natale, note: g.eve };
+    }
+    if (month === 11 && day === 25){
+      return { greeting: g.natale, note: g.day };
+    }
+    if (month === 11){
+      return { greeting: g.anno, note: note(g.afterDec) };
+    }
+    if (month === 0){
+      return { greeting: g.anno, note: note(g.january) };
+    }
+    return { greeting: g.annoComunque, note: note(g.late) };
+  }
+  function applyFinalGreeting(){
+    var g = finalGreetingFor(new Date());
+    finalGreetingEl.textContent = g.greeting;
+    finalNoteEl.textContent = g.note;
+  }
+
+  // Scintille con opzioni per le coreografie: ritardo (per partire
+  // a tempo), gravità, spinta verticale e forma (punto o scia).
+  function spawnBurst(x, y, color, count, power, opts){
+    opts = opts || {};
     if (reduced) count = Math.min(count, 4);
     for (var i = 0; i < count; i++){
       var a = Math.random() * Math.PI * 2;
       var v = (0.25 + Math.random() * 0.75) * (power || 46);
       bursts.push({
         x: x, y: y,
-        vx: Math.cos(a) * v, vy: Math.sin(a) * v - 12,
-        life: 0, maxLife: 0.7 + Math.random() * 0.7,
+        vx: opts.vx !== undefined ? opts.vx + (Math.random() - 0.5) * 26
+          : Math.cos(a) * v,
+        vy: opts.vy !== undefined ? opts.vy + (Math.random() - 0.5) * 34
+          : Math.sin(a) * v - 12,
+        life: -(opts.delay || 0), maxLife: opts.life || (0.7 + Math.random() * 0.7),
+        grav: opts.grav !== undefined ? opts.grav : 26,
+        shape: opts.shape || "dot",
         color: color, r: 0.8 + Math.random() * 1.8
       });
     }
@@ -1578,41 +2046,59 @@ CONSEGNA
       s.tx = p[0] / W; s.ty = p[1] / H;
     });
     transitionStart = performance.now();
+    // Le palline vestono l'albero mentre le stelle migrano: quando
+    // l'albero è completo è già tutto decorato, non spoglio.
+    if (!ornaments.length){
+      for (var bi = 0; bi < BASE_BAUBLES; bi++){
+        ornaments.push(makeBauble(bi,
+          reduced ? transitionStart : transitionStart + 500 + bi * 72));
+      }
+    }
     setPhase("transition");
-    // Arpeggio ascendente sulle note dell'accordo in corso,
-    // da sinistra a destra come le luci che migrano.
-    var tones = currentChord().tones;
-    tones.forEach(function(freq, i){
-      playNote(freq, 0.15 + i * 0.24, 2.6, 0.24, -0.6 + (i / (tones.length - 1)) * 1.2);
-    });
+    // Mentre le stelle migrano si sente la slitta arrivare:
+    // campanellini a ottavi che crescono, poi al completamento
+    // dell'albero parte Jingle Bells sul primo tempo.
+    if (audioCtx && !muted){
+      jinglePending = true;
+      if (!jingleBus){
+        jingleBus = audioCtx.createGain();
+        jingleBus.gain.value = 1;
+        jingleBus.connect(master);
+      }
+      var introHits = reduced ? 2 : 11;
+      for (var i = 0; i < introHits; i++){
+        playSleighBell(i * 0.21, 0.012 + i * 0.003,
+          i % 2 ? 0.35 : -0.35, jingleBus);
+      }
+    }
   }
 
   function finishTransition(){
     stars.forEach(function(s){ s.cx = s.tx; s.cy = s.ty; });
     treeAlpha = 1;
+    // L'augurio si decide adesso, non al caricamento: chi inizia
+    // la sera di Natale e finisce dopo mezzanotte riceve il
+    // Buon anno, con la data del nuovo giorno.
+    applyFinalGreeting();
     setPhase("complete");
     updateProgress();
     var box = treeBox(W, H);
     var apex = treeXY(box, TREE_POINTS[0]);
     spawnBurst(apex[0], apex[1], "#f2c879", 42, 90);
-    // Fanfara gentile: salita luminosa, accordo pieno, campanellini.
-    [523.25, 659.25, 783.99, 987.77, 1174.66].forEach(function(freq, i){
-      playNote(freq, i * 0.09, 3.4, 0.34, -0.4 + i * 0.2);
-    });
-    playNote(261.63, 0.42, 4.2, 0.3, 0);
-    playNote(523.25, 0.42, 4.2, 0.26, -0.25);
-    playNote(659.25, 0.42, 4.2, 0.2, 0.25);
-    playNote(783.99, 0.42, 4.2, 0.2, 0);
-    playBells(0.35, 14);
+    // L'albero è uscito: parte Jingle Bells, ritornello completo.
+    // Se l'audio è spento o saltato, partirà appena lo si riattiva.
+    playJingleBells();
   }
 
   /* ---------- dopo il finale: le luci rispondono ----------
-     Toccare ancora il cielo non è un effetto a vuoto: un'onda di
-     luce attraversa l'albero dal punto toccato, una cometa sale
-     verso la stella in cima, un nuovo ornamento resta acceso tra i
-     rami, l'aurora si ravviva e compare un augurio. Dodici auguri
-     in tutto; all'ultimo, un piccolo gran finale. La musica sale
-     in arpeggio sull'accordo in corso, come la luce verso la cima. */
+     Toccare ancora il cielo non è un effetto a vuoto: a ogni tocco
+     palline e stelle fanno una coreografia diversa (dodici in
+     rotazione), due palline nuove restano sull'albero già vestito,
+     l'aurora si ravviva e la parola d'augurio compare esattamente
+     dove si è toccato. Dodici auguri in tutto; all'ultimo, un
+     piccolo gran finale. Tutto a tempo di Jingle Bells: la
+     coreografia parte sul prossimo ottavo della canzone e le note
+     seguono l'accordo della battuta in corso. */
   function flareEnvelope(flareAt, now){
     if (!flareAt) return 0;
     var p = (now - flareAt) / 950;
@@ -1620,110 +2106,266 @@ CONSEGNA
     return Math.sin(p * Math.PI);
   }
 
+  // La parola nasce esattamente dove si è toccato, centrata sul
+  // punto del tocco. Solo se il tocco è a ridosso di un bordo la
+  // parola rientra quel tanto che basta a non essere tagliata
+  // (e a non finire sotto la barra in alto o i controlli in basso).
+  function spawnWishWord(text, px, py, grand){
+    var el = document.createElement("p");
+    el.className = "wish-pop" + (grand ? " grand" : "");
+    el.textContent = text;
+    el.style.left = px + "px";
+    el.style.top = py + "px";
+    wishLayer.appendChild(el);
+    // Troppe parole insieme impastano la scena: via le più vecchie.
+    while (wishLayer.children.length > 4){
+      wishLayer.removeChild(wishLayer.firstChild);
+    }
+    var halfW = el.offsetWidth / 2;
+    var halfH = el.offsetHeight / 2;
+    var x = Math.max(halfW + 6, Math.min(W - halfW - 6, px));
+    var y = Math.max(halfH + 58, Math.min(H - halfH - 76, py));
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    setTimeout(function(){
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, 2900);
+  }
+
+  /* Dodici coreografie, una per augurio, poi in rotazione: onda dal
+     tocco, spirale, cascata, salita, serpente sulle ghirlande, ali
+     dal centro, pioggia di stelle, costellazione, battito a tempo,
+     vortice, fontana e corona. Palline e stelle si accendono in
+     ordine diverso ogni volta, con passi da un ottavo (210 ms):
+     mentre Jingle Bells suona, la coreografia parte sul prossimo
+     ottavo della canzone e le note seguono l'accordo di quella
+     battuta; a canzone finita resta lo stesso tempo, sull'accordo
+     del pad. La parola invece compare subito, dove si è toccato. */
+  var CHOREO_STEPS = [6, 8, 6, 6, 8, 6, 6, 8, 0, 8, 6, 8]; // in ottavi
+  var CHOREO_CONTOURS = [
+    [0, 1, 2, 3], [0, 2, 1, 3, 2], [3, 2, 1, 0], [0, 1, 2, 3, 4],
+    [0, 2, 1, 3, 1], [1, 3, 0, 2], [3, 2, 3, 1, 2, 0], [0, 2, 3, 1],
+    [2, 2, 2, 2], [0, 1, 3, 2, 3], [0, 1, 2, 3, 2, 3], [0, 2, 3, 4]
+  ];
+
   function respondToTouch(px, py){
     var now = performance.now();
     var box = treeBox(W, H);
     var apex = treeXY(box, TREE_POINTS[0]);
-    var color = ORNAMENT_COLORS[wishCount % ORNAMENT_COLORS.length];
+    var pattern = responseCount % 12;
+    responseCount++;
+    var color = ORNAMENT_COLORS[pattern % ORNAMENT_COLORS.length];
     var rapid = now - lastResponseAt < 260;
     lastResponseAt = now;
 
-    // L'onda: ogni luce dell'albero si ravviva in ordine di distanza
-    // dal tocco, come un brivido che attraversa i rami.
-    stars.forEach(function(s){
-      var d = Math.hypot(s.cx * W - px, s.cy * H - py);
-      s.flareAt = now + (reduced ? 0 : d * 0.55);
-    });
-    ornaments.forEach(function(o){
-      var p = treeXY(box, [o.u, o.v]);
-      var d = Math.hypot(p[0] - px, p[1] - py);
-      o.flareAt = now + (reduced ? 0 : d * 0.55);
-    });
-
-    ripples.push({ x: px, y: py, start: now, color: color });
-    if (!reduced && !rapid){
-      comets.push({
-        x0: px, y0: py, x1: apex[0], y1: apex[1],
-        start: now, dur: 750, color: color
-      });
-      setTimeout(function(){
-        if (phase === "complete") spawnBurst(apex[0], apex[1], "#f2c879", 14, 58);
-      }, 740);
+    // Aggancio al tempo di Jingle Bells: si parte sul prossimo
+    // ottavo, così luce e musica respirano insieme.
+    var eighthMs = JINGLE_BEAT * 500;
+    var startOffsetMs = 0, startBeat = 0;
+    if (jinglePlaying && audioCtx && jingleStartAt && !reduced){
+      var beatPos = (audioCtx.currentTime - jingleStartAt) / JINGLE_BEAT;
+      startBeat = Math.ceil(beatPos * 2) / 2;
+      startOffsetMs = Math.max(0, (startBeat - beatPos) * JINGLE_BEAT * 1000);
     }
-    spawnBurst(px, py, color, rapid ? 8 : 18, 62);
-    auroraBoost = Math.min(1, auroraBoost + 0.55);
+    var start = now + startOffsetMs;
 
-    // Un ornamento nuovo resta acceso sull'albero (due per augurio,
-    // così alla fine l'albero è tutto vestito di luce).
+    // Due palline nuove restano sull'albero a ogni augurio, finché
+    // non è tutto vestito (le prime 25 ci sono già dal finale).
     for (var k = 0; k < 2; k++){
       var idx = ornaments.length;
       if (idx < ORNAMENT_POINTS.length){
-        ornaments.push({
-          u: ORNAMENT_POINTS[idx][0], v: ORNAMENT_POINTS[idx][1],
-          color: ORNAMENT_COLORS[idx % ORNAMENT_COLORS.length],
-          phase: Math.random() * Math.PI * 2,
-          born: now + k * 160, flareAt: 0
-        });
+        ornaments.push(makeBauble(idx, start + k * eighthMs));
       }
     }
 
-    // L'augurio: una parola alla volta, vicino al tocco.
+    // Tutti gli attori: stelle dell'albero e palline.
+    var centerX = box.cx, centerY = box.top + box.h * 0.42;
+    var items = [];
+    stars.forEach(function(s){
+      items.push({ obj: s, x: s.cx * W, y: s.cy * H,
+        u: s.tree ? s.tree[0] : 0.5, v: s.tree ? s.tree[1] : 0.42 });
+    });
+    ornaments.forEach(function(o){
+      var p = treeXY(box, [o.u, o.v]);
+      items.push({ obj: o, x: p[0], y: p[1], u: o.u, v: o.v });
+    });
+
+    function keyFor(it){
+      var ang = Math.atan2(it.y - centerY, it.x - centerX);
+      var angN = (ang + Math.PI) / (Math.PI * 2);
+      var distC = Math.hypot(it.x - centerX, it.y - centerY);
+      switch (pattern){
+        case 0: return Math.hypot(it.x - px, it.y - py);          // onda dal tocco
+        case 1: return angN * 0.72 + distC / Math.max(W, H) * 0.55; // spirale
+        case 2: return it.v;                                       // cascata
+        case 3: return -it.v;                                      // salita
+        case 4: {                                                  // serpente
+          var row = Math.round((it.v - 0.24) / 0.09);
+          return row + (row % 2 ? 1 - it.u : it.u);
+        }
+        case 5: return Math.abs(it.u - 0.5);                       // ali dal centro
+        case 6: return it.u + it.v * 0.18;                         // pioggia a colonne
+        case 7: return it.v * 1.4 + Math.abs(it.u - 0.5);          // costellazione
+        case 8: return 0;                                          // battito: tutti insieme
+        case 9: return angN;                                       // vortice
+        case 10: return -it.v + Math.abs(it.u - 0.5) * 0.35;       // fontana
+        default: return distC;                                     // corona
+      }
+    }
+    var keys = items.map(keyFor);
+    var kMin = Math.min.apply(null, keys), kMax = Math.max.apply(null, keys);
+    var steps = CHOREO_STEPS[pattern];
+    items.forEach(function(it, i){
+      var norm = kMax > kMin ? (keys[i] - kMin) / (kMax - kMin) : 0;
+      var delay = reduced ? 0 : Math.round(norm * steps) * eighthMs;
+      it.obj.flareAt = start + delay;
+      it.obj.motion = pattern;
+      it.obj.motionAt = start + delay;
+      it.obj.motionDur = pattern === 8 ? JINGLE_BEAT * 4000 : 950;
+    });
+
+    // L'effetto speciale della coreografia.
+    if (!reduced){
+      var dur = (steps + 5) * eighthMs;
+      if (pattern === 0){
+        ripples.push({ x: px, y: py, start: start, color: color });
+        comets.push({ x0: px, y0: py, x1: apex[0], y1: apex[1],
+          start: start, dur: JINGLE_BEAT * 2000, color: color });
+      } else if (pattern === 1 || pattern === 9){
+        effects.push({ kind: pattern === 1 ? "spiral" : "vortex",
+          start: start, dur: dur, color: color, x: px, y: py });
+      } else if (pattern === 2){
+        effects.push({ kind: "rows-down", start: start, dur: dur, color: color, x: px, y: py });
+      } else if (pattern === 3){
+        effects.push({ kind: "rise", start: start, dur: dur, color: color, x: px, y: py });
+        comets.push({ x0: centerX, y0: box.top + box.h * 0.68,
+          x1: apex[0], y1: apex[1], start: start,
+          dur: JINGLE_BEAT * 2000, color: "#f2c879" });
+      } else if (pattern === 4 || pattern === 7){
+        var sorted = items.slice().sort(function(a, b){ return keyFor(a) - keyFor(b); });
+        var pts = (pattern === 4
+          ? sorted.filter(function(it){ return it.obj.u !== undefined; })
+          : sorted.filter(function(it){ return it.obj.tree; }))
+          .map(function(it){ return [it.u, it.v]; });
+        effects.push({ kind: "trail", start: start, dur: dur,
+          color: color, x: px, y: py, pts: pts });
+      } else if (pattern === 5){
+        effects.push({ kind: "wings", start: start, dur: dur, color: color, x: px, y: py });
+      } else if (pattern === 6){
+        // Pioggia di stelle: scie che cadono a colonne, a ottavi.
+        for (var r = 0; r < 26; r++){
+          var rx = centerX + (Math.random() - 0.5) * box.w * 0.95;
+          spawnBurst(rx, box.top + box.h * (0.08 + Math.random() * 0.2),
+            ORNAMENT_COLORS[r % ORNAMENT_COLORS.length], 1, 0, {
+              vx: -14, vy: 130 + Math.random() * 70, grav: 0,
+              shape: "streak", life: 0.85,
+              delay: Math.round(((rx - centerX) / box.w + 0.5) * steps) * eighthMs / 1000
+            });
+        }
+      } else if (pattern === 8){
+        effects.push({ kind: "pulse", start: start,
+          dur: JINGLE_BEAT * 4000, color: color, x: px, y: py });
+      } else if (pattern === 10){
+        // Fontana: scintille che salgono dalle palline, fila per fila.
+        ornaments.forEach(function(o, oi){
+          if (oi % 3) return;
+          var p = treeXY(box, [o.u, o.v]);
+          spawnBurst(p[0], p[1], o.color, rapid ? 2 : 4, 0, {
+            vx: (o.u - 0.5) * 46, vy: -105 - Math.random() * 45,
+            grav: 185, life: 1.05,
+            delay: Math.round((0.68 - o.v) / 0.44 * steps) * eighthMs / 1000
+          });
+        });
+      } else if (pattern === 11){
+        effects.push({ kind: "corona", start: start, dur: dur, color: color, x: px, y: py });
+        for (var f = 0; f < 10; f++){
+          var fa = (f / 10) * Math.PI * 2;
+          spawnBurst(centerX + Math.cos(fa) * box.w * 0.42,
+            centerY + Math.sin(fa) * box.h * 0.34,
+            ORNAMENT_COLORS[f % ORNAMENT_COLORS.length],
+            rapid ? 5 : 10, 66, { delay: f * eighthMs / 1000 });
+        }
+      }
+      if (effects.length > 6) effects.splice(0, effects.length - 6);
+    }
+    spawnBurst(px, py, color, rapid ? 8 : 18, 62,
+      { delay: startOffsetMs / 1000 });
+    auroraBoost = Math.min(1, auroraBoost + 0.55);
+
+    // L'augurio: la parola compare subito, esattamente dove si è
+    // toccato, anche se la coreografia aspetta il prossimo ottavo.
     var grand = false;
     if (wishCount < WISHES.length){
       wishCount++;
       grand = wishCount >= WISHES.length;
-      wishEl.textContent = grand ? (sealed ? sealed.grandWish : "") : WISHES[wishCount - 1];
-      wishEl.classList.toggle("grand", grand);
-      wishEl.style.left = Math.max(90, Math.min(W - 90, px)) + "px";
-      wishEl.style.top = Math.max(84, Math.min(H * 0.60, py - 54)) + "px";
-      wishEl.classList.remove("show");
-      void wishEl.offsetWidth;
-      wishEl.classList.add("show");
+      var word = grand ? (sealed ? sealed.grandWish : "") : WISHES[wishCount - 1];
+      wishEl.textContent = word;
+      spawnWishWord(word, px, py, grand);
       updateProgress();
     }
 
-    // La musica sale verso la cima: arpeggio sull'accordo in corso,
-    // dal registro del tocco in su, con campanellini in coda.
-    if (!rapid){
-      var tones = currentChord().tones;
-      var startIdx = Math.round((1 - Math.max(0, Math.min(1, py / H))) * 2);
-      for (var i = 0; i < 5; i++){
-        playNote(tones[startIdx + i], i * 0.075, 2.8,
-          0.30 - i * 0.03, ((px / W) * 2 - 1) * (1 - i / 5));
-      }
-      playBells(0.32, grand ? 26 : 6);
-    } else {
-      playNote(noteForY(py / H), 0, 2.4, 0.34, (px / W) * 2 - 1);
+    // Le note della coreografia: profilo diverso ogni volta, passi
+    // da un ottavo (la pioggia da un sedicesimo, il battito da un
+    // tempo intero). Con Jingle Bells in corso pescano dall'accordo
+    // della battuta in cui cadono; dopo, dall'accordo del pad.
+    var contour = CHOREO_CONTOURS[pattern];
+    var stepBeats = pattern === 8 ? 1 : (pattern === 6 ? 0.25 : 0.5);
+    var pan0 = (px / W) * 2 - 1;
+    if (rapid && !grand){
+      contour = contour.slice(0, 2);
     }
+    contour.forEach(function(ci, i){
+      var when = startOffsetMs / 1000 + i * stepBeats * JINGLE_BEAT;
+      var pan = pan0 * (1 - i / (contour.length + 1)) +
+        (pattern === 5 ? (i % 2 ? 0.45 : -0.45) : 0);
+      if (jinglePlaying){
+        var tones = jingleChordTones(startBeat + i * stepBeats);
+        var freq = tones[Math.min(ci, tones.length - 1)] *
+          (ci >= tones.length ? 2 : 1);
+        playNote(freq, when, 2.0, 0.13, pan);
+      } else {
+        var chordTones = currentChord().tones;
+        var base = Math.round((1 - Math.max(0, Math.min(1, py / H))) * 2);
+        playNote(chordTones[Math.min(base + ci, chordTones.length - 1)],
+          when, 2.8, 0.27 - i * 0.02, pan);
+      }
+    });
+    if (!rapid) playBells(startOffsetMs / 1000 + 0.02, grand ? 26 : 4);
 
     if (grand){
-      // Gran finale: scintille su tutto l'albero e accordo pieno.
+      // Gran finale a tempo: scintille su tutto l'albero, un ottavo
+      // dopo l'altro, e accordo pieno sul tempo forte.
       [0.24, 0.36, 0.48, 0.60].forEach(function(v, row){
         [-0.16, 0, 0.16].forEach(function(off, col){
           var p = treeXY(box, [0.5 + off * (0.5 + v), v]);
-          setTimeout(function(){
-            spawnBurst(p[0], p[1],
-              ORNAMENT_COLORS[(row + col) % ORNAMENT_COLORS.length], 16, 74);
-          }, (row * 3 + col) * 110);
+          spawnBurst(p[0], p[1],
+            ORNAMENT_COLORS[(row + col) % ORNAMENT_COLORS.length], 16, 74,
+            { delay: startOffsetMs / 1000 + (row * 3 + col) * eighthMs / 1000 });
         });
       });
-      spawnBurst(apex[0], apex[1], "#f2c879", 46, 96);
+      spawnBurst(apex[0], apex[1], "#f2c879", 46, 96,
+        { delay: startOffsetMs / 1000 });
       [523.25, 659.25, 783.99, 1046.50].forEach(function(freq, i){
-        playNote(freq, 0.45 + i * 0.1, 4.2, 0.26, -0.3 + i * 0.2);
+        playNote(freq, startOffsetMs / 1000 + i * JINGLE_BEAT, 4.2,
+          0.24, -0.3 + i * 0.2);
       });
       auroraBoost = 1;
     }
   }
 
   function reset(){
+    stopJingleBells(); // anche a metà canzone: silenzio pulito
+    jinglePlayed = false;
     stars = [];
     bursts = [];
     ornaments = [];
     ripples = [];
     comets = [];
+    effects = [];
     wishCount = 0;
+    responseCount = 0;
     auroraBoost = 0;
-    wishEl.classList.remove("show", "grand");
+    wishLayer.innerHTML = "";
     wishEl.textContent = "";
     treeAlpha = 0;
     keyboardCount = 0;
@@ -1890,16 +2532,25 @@ CONSEGNA
   function activateAudio(){
     muted = false;
     audioSkipped = false;
+    // Albero già acceso ma Jingle Bells mai partita perché l'audio
+    // era spento o saltato: parte adesso, al posto della conferma.
+    var willJingle = phase === "complete" && !jinglePlayed && !jinglePlaying;
+    if (willJingle) jinglePending = true;
     var ok = ensureAudio();
     if (master && audioCtx){
       master.gain.cancelScheduledValues(audioCtx.currentTime);
       master.gain.setTargetAtTime(0.9, audioCtx.currentTime, 0.08);
     }
-    if (ok){
+    if (ok && willJingle){
+      playJingleBells();
+    } else if (!ok){
+      jinglePending = false;
+    } else if (!jinglePlaying){
       // Un piccolo arpeggio di conferma: si sente subito se suona.
       playNote(523.25, 0, 2.4, 0.42);
       playNote(659.25, 0.16, 2.4, 0.42);
       playNote(783.99, 0.32, 2.8, 0.46);
+      resumePad(); // se il pad era fermo per la canzone, riparte
     }
     updateSoundBtn();
     dismissGate();
@@ -1959,9 +2610,43 @@ CONSEGNA
     c.restore();
   }
 
+  // Scostamento e scala di un attore durante la sua coreografia:
+  // ogni pallina e stella si muove in modo diverso secondo il
+  // disegno del tocco (dondola, salta, si allarga, pulsa a tempo).
+  function motionOffset(obj, now, unit, centerX, x){
+    var out = { dx: 0, dy: 0, scale: 1 };
+    if (!obj || obj.motion === undefined || obj.motion < 0 || !obj.motionAt) return out;
+    var p = (now - obj.motionAt) / (obj.motionDur || 950);
+    if (p < 0 || p > 1) return out;
+    var env = Math.sin(p * Math.PI);
+    switch (obj.motion){
+      case 1: case 9: // spirale e vortice: dondola
+        out.dx = Math.sin(p * Math.PI * 2) * unit * 1.5 * env;
+        out.dy = -Math.abs(Math.sin(p * Math.PI * 2)) * unit * 0.7 * env;
+        break;
+      case 2: out.dy = Math.sin(p * Math.PI) * unit * 1.6; break;  // cascata: scende
+      case 3: case 10: out.dy = -env * unit * 2.0; break;          // salita e fontana
+      case 5: out.dx = (x < centerX ? -1 : 1) * env * unit * 1.8; break; // ali
+      case 8: // battito: quattro pulsazioni, una per tempo
+        out.scale = 1 + 0.5 * Math.abs(Math.sin(p * Math.PI * 4)) * (1 - p * 0.55);
+        break;
+      case 11: out.scale = 1 + env * 0.45; break;                  // corona
+      default: out.scale = 1 + env * 0.3;
+    }
+    return out;
+  }
+
   function drawScene(c, w, h, now, forExport){
     var t = now / 1000;
     var i, x, y;
+    // Mentre Jingle Bells suona, tutto l'albero respira sul tempo:
+    // un piccolo accento di luce a ogni battito della canzone.
+    var beatPulse = 0;
+    if (jinglePlaying && audioCtx && jingleStartAt && !forExport && !reduced){
+      var bp = ((audioCtx.currentTime - jingleStartAt) / JINGLE_BEAT) % 1;
+      if (bp < 0) bp += 1;
+      beatPulse = Math.exp(-bp * 5);
+    }
 
     // sky
     var sky = c.createLinearGradient(0, 0, 0, h);
@@ -2078,7 +2763,7 @@ CONSEGNA
 
       // garland swags between rows
       c.save();
-      c.globalAlpha = treeAlpha * 0.55;
+      c.globalAlpha = treeAlpha * (0.55 + beatPulse * 0.3);
       c.strokeStyle = "#f2c879";
       c.lineWidth = Math.max(1, w / 700);
       var rows = [
@@ -2118,10 +2803,16 @@ CONSEGNA
       var age = Math.min(1, (now - s.born) / 450);
       var pop = reduced ? 1 : 0.6 + 0.4 * age + Math.sin(age * Math.PI) * 0.35;
       var twinkle = reduced ? 1 : 0.88 + 0.12 * Math.sin(t * 2.2 + s.phase);
-      // L'onda di risposta dopo il finale: la luce si ravviva al
-      // passaggio, in ordine di distanza dal tocco.
+      // La coreografia del tocco: la stella si ravviva e si muove
+      // secondo il disegno scelto per quell'augurio.
       var flare = forExport ? 0 : flareEnvelope(s.flareAt, now);
-      var r = s.r * scaleR * pop * twinkle * (1 + flare * 0.85);
+      if (!forExport && !reduced && phase === "complete"){
+        var mo = motionOffset(s, now, Math.min(w, h) * 0.006, w / 2, p[0]);
+        p = [p[0] + mo.dx, p[1] + mo.dy];
+        pop *= mo.scale;
+      }
+      var r = s.r * scaleR * pop * twinkle *
+        (1 + flare * 0.85 + beatPulse * 0.07);
       var glow = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], r * 7);
       glow.addColorStop(0, "rgba(255,244,214," + (0.55 + flare * 0.4) + ")");
       glow.addColorStop(0.35, "rgba(242,200,121," + (0.18 + flare * 0.3) + ")");
@@ -2138,7 +2829,8 @@ CONSEGNA
       var abox = treeBox(w, h);
       var apex = treeXY(abox, TREE_POINTS[0]);
       var pulse = reduced ? 1 : 1 + 0.16 * Math.sin(t * 2.6);
-      var ar = Math.min(w, h) * 0.016 * pulse * (forExport ? 1.4 : 1);
+      var ar = Math.min(w, h) * 0.016 * pulse *
+        (1 + beatPulse * 0.14) * (forExport ? 1.4 : 1);
       var aglow = c.createRadialGradient(apex[0], apex[1], 0, apex[0], apex[1], ar * 8);
       aglow.addColorStop(0, "rgba(255,226,160," + (0.65 * treeAlpha) + ")");
       aglow.addColorStop(1, "rgba(242,200,121,0)");
@@ -2152,8 +2844,10 @@ CONSEGNA
       c.restore();
     }
 
-    // Ornamenti accesi dai tocchi dopo il finale: restano sull'albero
-    // (anche nello sfondo PNG) e partecipano all'onda di risposta.
+    // Le palline di Natale: le prime 25 vestono l'albero appena si
+    // forma, le altre si aggiungono due a ogni augurio. Sono sfere
+    // lucide con filo e cappuccio dorato (anche nello sfondo PNG),
+    // dondolano piano e partecipano a ogni coreografia.
     if (showTree && ornaments.length){
       var obox = treeBox(w, h);
       ornaments.forEach(function(o){
@@ -2161,21 +2855,52 @@ CONSEGNA
         var age = Math.min(1, Math.max(0, (now - o.born) / 500));
         if (age <= 0 && !forExport) return;
         var pop = reduced || forExport ? 1 : 0.5 + 0.5 * age + Math.sin(age * Math.PI) * 0.5;
-        var tw = reduced ? 1 : 0.85 + 0.15 * Math.sin(t * 2.6 + o.phase);
+        var tw = reduced ? 1 : 0.92 + 0.08 * Math.sin(t * 2.6 + o.phase);
         var flare = forExport ? 0 : flareEnvelope(o.flareAt, now);
-        var r = Math.min(w, h) * 0.0075 * pop * tw * (1 + flare * 0.9) * (forExport ? 1.5 : 1);
-        var glow = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], r * 6);
+        var r = Math.min(w, h) * 0.012 * (o.size || 1) * pop * tw *
+          (1 + flare * 0.55 + beatPulse * 0.09) * (forExport ? 1.25 : 1);
+        var bx = p[0], by = p[1];
+        if (!forExport && !reduced){
+          bx += Math.sin(t * 1.3 + o.phase) * Math.min(w, h) * 0.0012;
+          var mo = motionOffset(o, now, r, obox.cx, bx);
+          bx += mo.dx; by += mo.dy; r *= mo.scale;
+        }
+        c.save();
+        // Alone colorato, più forte quando la coreografia la accende.
+        var glow = c.createRadialGradient(bx, by, 0, bx, by, r * 4.6);
         glow.addColorStop(0, o.color);
         glow.addColorStop(1, "rgba(242,200,121,0)");
-        c.save();
-        c.globalAlpha = (0.35 + flare * 0.45) * treeAlpha;
+        c.globalAlpha = (0.20 + flare * 0.5 + beatPulse * 0.08) * treeAlpha;
         c.fillStyle = glow;
-        c.beginPath(); c.arc(p[0], p[1], r * 6, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(bx, by, r * 4.6, 0, Math.PI * 2); c.fill();
         c.globalAlpha = treeAlpha;
+        // Filo e cappuccio dorato.
+        c.strokeStyle = "rgba(242,200,121,0.55)";
+        c.lineWidth = Math.max(0.7, r * 0.14);
+        c.beginPath();
+        c.moveTo(bx, by - r * 1.75);
+        c.lineTo(bx, by - r * 1.12);
+        c.stroke();
+        c.fillStyle = "#d9a84e";
+        c.fillRect(bx - r * 0.34, by - r * 1.2, r * 0.68, r * 0.36);
+        // Sfera lucida: colore pieno, ombra sul bordo, riflesso.
         c.fillStyle = o.color;
-        c.beginPath(); c.arc(p[0], p[1], r, 0, Math.PI * 2); c.fill();
-        c.fillStyle = "rgba(255,253,244,0.9)";
-        c.beginPath(); c.arc(p[0] - r * 0.3, p[1] - r * 0.3, r * 0.34, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(bx, by, r, 0, Math.PI * 2); c.fill();
+        var shade = c.createRadialGradient(
+          bx - r * 0.35, by - r * 0.4, r * 0.15, bx, by, r * 1.05);
+        shade.addColorStop(0, "rgba(255,255,255,0.42)");
+        shade.addColorStop(0.45, "rgba(255,255,255,0)");
+        shade.addColorStop(1, "rgba(0,0,0,0.42)");
+        c.fillStyle = shade;
+        c.beginPath(); c.arc(bx, by, r, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "rgba(255,253,244,0.95)";
+        c.beginPath();
+        c.arc(bx - r * 0.36, by - r * 0.42, r * 0.2, 0, Math.PI * 2);
+        c.fill();
+        if (flare > 0.55){
+          drawSparkle(c, bx + r * 0.5, by - r * 0.55, r * 0.5,
+            "#fff6e0", (flare - 0.55) * 1.6 * treeAlpha);
+        }
         c.restore();
       });
     }
@@ -2222,7 +2947,142 @@ CONSEGNA
           c.restore();
         }
       });
+      // Gli effetti speciali delle coreografie: spirale, vortice,
+      // ghirlande che si accendono a cascata, salita, traccia che
+      // collega palline o stelle, ali, battito e corona.
+      effects.forEach(function(ef){
+        var p = (now - ef.start) / ef.dur;
+        if (p < 0 || p > 1) return;
+        var ebox = treeBox(w, h);
+        var ecx = ebox.cx, ecy = ebox.top + ebox.h * 0.42;
+        var fade = Math.sin(Math.min(1, p * 1.12) * Math.PI);
+        c.save();
+        c.lineCap = "round";
+        if (ef.kind === "spiral" || ef.kind === "vortex"){
+          var turns = ef.kind === "spiral" ? 2.4 : 1.6;
+          var headA = -Math.PI / 2 + p * turns * Math.PI * 2;
+          for (var si = 0; si <= 42; si++){
+            var su = si / 42;
+            if (su > p) break;
+            var sa = -Math.PI / 2 + su * turns * Math.PI * 2;
+            var sr = (ef.kind === "spiral" ? su : 1 - su * 0.72) *
+              ebox.w * 0.46;
+            var sx = ecx + Math.cos(sa) * sr;
+            var sy = ecy + Math.sin(sa) * sr * (ebox.h / Math.max(ebox.w, 1)) * 0.82;
+            c.globalAlpha = fade * (0.25 + su * 0.75) * 0.9;
+            c.fillStyle = si === 42 || su > p - 0.03 ? "#fff8e6" : ef.color;
+            c.beginPath();
+            c.arc(sx, sy, 1 + su * 2.4, 0, Math.PI * 2);
+            c.fill();
+          }
+          var hr = (ef.kind === "spiral" ? p : 1 - p * 0.72) * ebox.w * 0.46;
+          drawSparkle(c, ecx + Math.cos(headA) * hr,
+            ecy + Math.sin(headA) * hr * (ebox.h / Math.max(ebox.w, 1)) * 0.82,
+            Math.min(w, h) * 0.009, "#f2c879", fade);
+        } else if (ef.kind === "rows-down" || ef.kind === "rise"){
+          var growRows = [
+            [[0.38, 0.32], [0.62, 0.32]], [[0.30, 0.42], [0.70, 0.42]],
+            [[0.24, 0.52], [0.76, 0.52]], [[0.18, 0.63], [0.82, 0.63]]
+          ];
+          if (ef.kind === "rise"){
+            // Fascio di luce che sale lungo il tronco verso la cima.
+            var beam = c.createLinearGradient(0, ebox.top + ebox.h * 0.7,
+              0, ebox.top + ebox.h * 0.1);
+            beam.addColorStop(0, "rgba(242,200,121,0)");
+            beam.addColorStop(1, "rgba(242,200,121," + (0.4 * fade) + ")");
+            c.fillStyle = beam;
+            var bw2 = ebox.w * 0.05 * (0.6 + p);
+            c.fillRect(ecx - bw2 / 2, ebox.top + ebox.h * 0.1,
+              bw2, ebox.h * 0.6);
+            growRows = growRows.slice().reverse();
+          }
+          growRows.forEach(function(row, ri){
+            var rp = p * 1.35 - ri * 0.16;
+            if (rp <= 0) return;
+            var a = treeXY(ebox, row[0]), b = treeXY(ebox, row[1]);
+            c.globalAlpha = Math.min(1, rp) * fade * 0.95;
+            c.strokeStyle = ef.color;
+            c.lineWidth = 2.4;
+            c.shadowColor = ef.color;
+            c.shadowBlur = 12;
+            c.beginPath();
+            c.moveTo(a[0], a[1]);
+            c.quadraticCurveTo((a[0] + b[0]) / 2,
+              Math.max(a[1], b[1]) + ebox.h * 0.045, b[0], b[1]);
+            c.stroke();
+            c.shadowBlur = 0;
+          });
+        } else if (ef.kind === "trail" && ef.pts && ef.pts.length > 1){
+          var upto = Math.max(1, Math.floor(p * 1.08 * ef.pts.length));
+          c.globalAlpha = fade * 0.85;
+          c.strokeStyle = ef.color;
+          c.lineWidth = 1.8;
+          c.shadowColor = ef.color;
+          c.shadowBlur = 10;
+          c.beginPath();
+          for (var ti = 0; ti < Math.min(upto, ef.pts.length); ti++){
+            var tp = treeXY(ebox, ef.pts[ti]);
+            if (ti === 0) c.moveTo(tp[0], tp[1]); else c.lineTo(tp[0], tp[1]);
+          }
+          c.stroke();
+          c.shadowBlur = 0;
+          var head = treeXY(ebox, ef.pts[Math.min(upto, ef.pts.length) - 1]);
+          drawSparkle(c, head[0], head[1], Math.min(w, h) * 0.008,
+            "#fff8e6", fade);
+        } else if (ef.kind === "wings"){
+          [-1, 1].forEach(function(side){
+            c.globalAlpha = fade * 0.8;
+            c.strokeStyle = ef.color;
+            c.lineWidth = 2.2;
+            c.shadowColor = ef.color;
+            c.shadowBlur = 12;
+            c.beginPath();
+            c.ellipse(ecx, ecy, ebox.w * 0.46 * p, ebox.h * 0.3 * p, 0,
+              side < 0 ? Math.PI * 0.55 : -Math.PI * 0.45,
+              side < 0 ? Math.PI * 1.45 : Math.PI * 0.45, side < 0);
+            c.stroke();
+            c.shadowBlur = 0;
+            var wa = (side < 0 ? Math.PI : 0) + Math.sin(p * Math.PI) * 0.7 * side;
+            drawSparkle(c, ecx + Math.cos(wa) * ebox.w * 0.46 * p,
+              ecy + Math.sin(wa) * ebox.h * 0.3 * p,
+              Math.min(w, h) * 0.008, "#fff8e6", fade);
+          });
+        } else if (ef.kind === "pulse"){
+          // Quattro anelli, uno per tempo della canzone.
+          for (var pi2 = 0; pi2 < 4; pi2++){
+            var pp = p * 4 - pi2;
+            if (pp <= 0 || pp > 1) continue;
+            c.globalAlpha = (1 - pp) * 0.65;
+            c.strokeStyle = ef.color;
+            c.lineWidth = 2.2;
+            c.beginPath();
+            c.ellipse(ecx, ecy, 20 + pp * ebox.w * 0.52,
+              16 + pp * ebox.h * 0.4, 0, 0, Math.PI * 2);
+            c.stroke();
+          }
+        } else if (ef.kind === "corona"){
+          c.globalAlpha = fade * 0.85;
+          c.strokeStyle = ef.color;
+          c.lineWidth = 2;
+          c.shadowColor = ef.color;
+          c.shadowBlur = 14;
+          c.beginPath();
+          c.ellipse(ecx, ecy, ebox.w * (0.18 + p * 0.34),
+            ebox.h * (0.14 + p * 0.26), 0, 0, Math.PI * 2);
+          c.stroke();
+          c.shadowBlur = 0;
+          for (var ci2 = 0; ci2 < 14; ci2++){
+            var ca = (ci2 / 14) * Math.PI * 2 + p * 1.4;
+            drawSparkle(c,
+              ecx + Math.cos(ca) * ebox.w * (0.18 + p * 0.34),
+              ecy + Math.sin(ca) * ebox.h * (0.14 + p * 0.26),
+              Math.min(w, h) * 0.006, "#fff6e0", fade * 0.9);
+          }
+        }
+        c.restore();
+      });
     }
+
 
     // hills
     function hill(baseY, amp, color, seed){
@@ -2264,10 +3124,21 @@ CONSEGNA
     // bursts (live)
     if (!forExport){
       bursts.forEach(function(b){
+        if (b.life < 0) return; // in attesa del suo ottavo
         var a = 1 - b.life / b.maxLife;
         c.globalAlpha = Math.max(0, a) * 0.9;
-        c.fillStyle = b.color;
-        c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.fill();
+        if (b.shape === "streak"){
+          c.strokeStyle = b.color;
+          c.lineWidth = 1.7;
+          c.lineCap = "round";
+          c.beginPath();
+          c.moveTo(b.x - b.vx * 0.09, b.y - b.vy * 0.09);
+          c.lineTo(b.x, b.y);
+          c.stroke();
+        } else {
+          c.fillStyle = b.color;
+          c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.fill();
+        }
       });
       c.globalAlpha = 1;
     }
@@ -2329,15 +3200,18 @@ CONSEGNA
     }
 
     auroraBoost = Math.max(0, auroraBoost - dt * 0.45);
-    ripples = ripples.filter(function(rp){ return now - rp.start < 1300; });
+    ripples = ripples.filter(function(rp){ return now - rp.start < 2200; });
+    effects = effects.filter(function(ef){ return now - ef.start < ef.dur + 120; });
     comets = comets.filter(function(cm){ return now - cm.start < cm.dur + 60; });
 
     bursts = bursts.filter(function(b){
       b.life += dt;
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
-      b.vy += 26 * dt;
-      b.vx *= (1 - 1.6 * dt);
+      if (b.life >= 0){
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.vy += (b.grav !== undefined ? b.grav : 26) * dt;
+        if (b.shape !== "streak") b.vx *= (1 - 1.6 * dt);
+      }
       return b.life < b.maxLife;
     });
 
@@ -2356,11 +3230,32 @@ CONSEGNA
     if (phase === "complete" && sealed){
       c.fillStyle = "#eef1fa";
       c.font = "500 76px 'Cormorant Garamond', Georgia, serif";
-      c.fillText(sealed.downloadLine1, ew / 2, eh * 0.735);
-      c.fillText(sealed.downloadLine2, ew / 2, eh * 0.735 + 88);
+      c.fillText(sealed.downloadLine1, ew / 2, eh * 0.695);
+      c.fillText(sealed.downloadLine2, ew / 2, eh * 0.695 + 88);
+      // Stesso augurio della pagina, data di apertura compresa:
+      // dopo Natale lo sfondo dice Buon anno, non Buon Natale.
+      var greeting = finalGreetingFor(new Date());
       c.fillStyle = "#f2c879";
       c.font = "italic 600 96px 'Cormorant Garamond', Georgia, serif";
-      c.fillText(sealed.finalNatale, ew / 2, eh * 0.735 + 216);
+      c.fillText(greeting.greeting, ew / 2, eh * 0.695 + 216);
+      c.fillStyle = "#c9d2e6";
+      c.font = "italic 500 42px 'Cormorant Garamond', Georgia, serif";
+      c.shadowColor = "rgba(3,6,14,.85)";
+      c.shadowBlur = 14;
+      var words = greeting.note.split(" ");
+      var line = "", noteY = eh * 0.695 + 292;
+      words.forEach(function(word){
+        var trial = line ? line + " " + word : word;
+        if (c.measureText(trial).width > 900 && line){
+          c.fillText(line, ew / 2, noteY);
+          noteY += 54;
+          line = word;
+        } else {
+          line = trial;
+        }
+      });
+      if (line) c.fillText(line, ew / 2, noteY);
+      c.shadowBlur = 0;
     } else {
       c.fillStyle = "#eef1fa";
       c.font = "500 84px 'Cormorant Garamond', Georgia, serif";
@@ -2444,7 +3339,6 @@ CONSEGNA
   function openGate(password){
     var subtle = window.crypto && crypto.subtle;
     if (!subtle) return Promise.reject(new Error("crypto"));
-    var material;
     return subtle.importKey(
       "raw",
       new TextEncoder().encode(password),
@@ -2452,7 +3346,6 @@ CONSEGNA
       false,
       ["deriveKey"]
     ).then(function(keyMaterial){
-      material = keyMaterial;
       return subtle.deriveKey(
         {
           name: "PBKDF2",
@@ -2460,7 +3353,7 @@ CONSEGNA
           iterations: GATE.iterations,
           hash: "SHA-256"
         },
-        material,
+        keyMaterial,
         { name: "AES-GCM", length: 256 },
         false,
         ["decrypt"]
@@ -2473,9 +3366,11 @@ CONSEGNA
       );
     }).then(function(plain){
       var data = JSON.parse(new TextDecoder().decode(plain));
-      if (!data || data.v !== 1 || !Array.isArray(data.wishes) || !data.wishes.length ||
-          !data.finalTitle || !data.finalNatale || !data.finalSub ||
-          !data.downloadLine1 || !data.downloadLine2 || !data.grandWish){
+      var g = data && data.greetings;
+      if (!data || data.v !== 2 || !Array.isArray(data.wishes) || data.wishes.length !== 12 ||
+          !data.finalTitle || !data.downloadLine1 || !data.downloadLine2 || !data.grandWish ||
+          !g || !g.natale || !g.anno || !g.annoComunque || !g.early || !g.eve || !g.day ||
+          !g.afterDec || !g.january || !g.late){
         throw new Error("shape");
       }
       return data;
@@ -2485,8 +3380,6 @@ CONSEGNA
     sealed = data;
     WISHES = data.wishes.slice();
     document.getElementById("finalTitle").textContent = data.finalTitle;
-    document.getElementById("finalNatale").textContent = data.finalNatale;
-    document.getElementById("finalSub").textContent = data.finalSub;
   }
   var started = false;
   function beginExperience(){
@@ -2496,6 +3389,7 @@ CONSEGNA
     document.getElementById("documento").hidden = false;
     void stage.offsetWidth;
     resize();
+    applyFinalGreeting();
     updateProgress();
     refreshGate();
     lastTime = performance.now();

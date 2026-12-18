@@ -357,3 +357,14 @@ VINCOLI
 CONSEGNA
 Restituisci l’HTML completo aggiornato, pronto da rinominare index.html e pubblicare su GitHub Pages, più istruzioni brevi per impostare la password e pubblicare. Segnala esplicitamente eventuali compromessi di sicurezza dovuti all’hosting statico.
 ```
+
+## Versione 2 approvata — 18 dicembre 2026
+
+- Layout senza scroll su mobile e desktop: albero grande nella zona alta, messaggio finale, call to action e controlli nella fascia inferiore; nessuna scritta sopra l'albero.
+- Call to action solo come scritta gialla piccola lampeggiante, senza bottone/fondo giallo.
+- Dopo il finale, la parola d'augurio compare esattamente nel punto toccato, sale leggermente e svanisce; ai bordi rientra solo quanto basta per restare leggibile.
+- Al completamento dell'albero parte Jingle Bells (ritornello, melodia di dominio pubblico) a carillon con campanellini da slitta e accompagnamento, generata via Web Audio senza file esterni.
+- Albero già vestito con 25 palline colorate; ogni augurio ne aggiunge due fino a 49.
+- Dodici coreografie diverse tra palline e stelle, una per augurio, sincronizzate sul battito e sugli accordi di Jingle Bells.
+- Messaggio finale consapevole della data di apertura: prima di Natale Buon Natale con nota sull'anticipo e data; vigilia e Natale con frasi dedicate; dal 26 dicembre in poi Buon anno notando che Natale è passato, con data in chiaro; anche lo sfondo PNG usa lo stesso augurio.
+- La protezione password cifrata sta prima del pannello audio: nel sorgente solo salt, IV e payload AES-GCM, mai la password in chiaro.
