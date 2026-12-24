@@ -781,7 +781,7 @@
       <ul>
         <li><strong>Canvas 2D</strong> per cielo, aurora, stelle, neve, linee della costellazione e albero finale. Leggero e fluido anche su telefono, senza librerie.</li>
         <li><strong>Pointer Events</strong> per mouse e touch con lo stesso codice: tocco singolo e trascinamento per “disegnare” le luci.</li>
-        <li><strong>Web Audio API</strong> per una vera piccola orchestra generata nel browser: le note dei tocchi pescano sempre dall’accordo in corso (giro caldo Do9–La min9–Fa9–Sol add9), così qualunque combinazione suona in armonia; timbro da celesta con armoniche a decadimento indipendente e attacco del martelletto, posizione stereo secondo il punto toccato, riverbero a convoluzione con impulso generato ed eco ritmica sulle sole note. Sotto, pad d’archi in crossfade con filtro che respira, basso morbido e arpeggio da music box; quando esce l’albero il pad si abbassa e parte <strong>Jingle Bells</strong> (ritornello completo in Do maggiore, melodia di dominio pubblico, celesta + campanellini da slitta a tempo + accompagnamento oom-pah-pah, programmata su un bus dedicato così «Ricomincia» la ferma pulita anche a metà; se l’audio era spento, parte appena lo si riattiva). Lo sblocco audio è ridondante — <code>resume()</code> esplicito dentro il gesto dell’utente, buffer silenzioso per le webview iOS e <code>navigator.audioSession.type = "playback"</code> dove disponibile, così suona anche col tasto silenzioso dell’iPhone. Nessun file audio, nessun copyright.</li>
+        <li><strong>Web Audio API</strong> per una vera piccola orchestra generata nel browser: le note dei tocchi pescano sempre dall’accordo in corso (giro caldo Do9–La min9–Fa9–Sol add9), così qualunque combinazione suona in armonia; timbro da celesta con armoniche a decadimento indipendente e attacco del martelletto, posizione stereo secondo il punto toccato, riverbero a convoluzione con impulso generato ed eco ritmica sulle sole note. Sotto, pad d’archi in crossfade con filtro che respira, basso morbido e arpeggio da music box; quando esce l’albero il pad si abbassa e parte <strong>Jingle Bells</strong> (ritornello completo in Do maggiore, melodia di dominio pubblico, celesta + campanellini da slitta a tempo + accompagnamento oom-pah-pah, programmata su un bus dedicato così «Ricomincia» la ferma pulita anche a metà; se l’audio era spento, parte appena lo si riattiva). Lo sblocco audio è ridondante e verificato su tutti i dispositivi — contesto creato già alla pressione del pulsante (alcune webview Android sbloccano solo lì, non al click), <code>resume()</code> esplicito a ogni gesto ovunque sulla pagina, «Audio attivo» dichiarato solo quando il contesto risulta davvero in funzione (se su Android non parte, il pannello resta e invita a riprovare invece di fingere), buffer silenzioso per le webview iOS e <code>navigator.audioSession.type = "playback"</code> dove disponibile, così suona anche col tasto silenzioso dell’iPhone. Un controllo continuo sorveglia l’uscita: se il contesto dichiara «running» ma l’orologio audio si ferma o l’uscita hardware resta indietro, la pagina sospende e riprende il contesto e, se non basta, lo ricrea identico, senza toccare grafica ed esperienza. Su Android in più: buffer audio più stabile (<code>latencyHint: "balanced"</code>), riverbero un filo più corto per i dispositivi meno potenti e un keep-alive inaudibile contro lo standby dell’uscita; su iPhone e computer il suono resta identico. Nessun file audio, nessun copyright.</li>
         <li><strong>Web Crypto API</strong> per la password (dettagli nella sezione 04).</li>
         <li><strong>Download PNG</strong>: la scena viene ridisegnata su un canvas fuori schermo a 1080×1920 (formato sfondo telefono) e salvata come immagine.</li>
         <li><strong>Risoluzione controllata</strong>: il canvas si adatta allo schermo con un tetto sul devicePixelRatio, così il telefono non scalda e la batteria non crolla.</li>
@@ -1036,12 +1036,35 @@ AUDIO
   a metà e il tempo resta nitido. Se l'audio era spento o
   saltato, la canzone parte appena lo si riattiva con
   l'albero già acceso, al posto dell'arpeggio di conferma.
-- Sblocco robusto, è il punto dove queste pagine di solito
-  falliscono in silenzio: crea e riprendi l'AudioContext dentro
-  il gesto dell'utente (resume() esplicito a ogni interazione,
-  anche su touchend), riproduci un buffer silenzioso per le
-  webview iOS e imposta navigator.audioSession.type = "playback"
-  se disponibile, così suona anche col tasto silenzioso attivo.
+- Sblocco robusto su TUTTI i dispositivi, è il punto dove queste
+  pagine di solito falliscono in silenzio (su Android l'audio può
+  partire per un secondo e poi morire, o non partire mai nelle
+  webview di mail e messaggi, mentre su iPhone e computer suona):
+  crea e riprendi l'AudioContext già alla pressione del pulsante
+  (pointerdown e touchend, non solo click: alcune webview Android
+  sbloccano solo lì), resume() esplicito a ogni gesto ovunque
+  sulla pagina, buffer silenzioso per le webview iOS e
+  navigator.audioSession.type = "playback" se disponibile, così
+  suona anche col tasto silenzioso attivo. Dichiara «Audio
+  attivo» solo quando il contesto è davvero in funzione
+  (stato "running" e orologio audio che avanza): se non parte
+  entro un paio di secondi, il pannello resta visibile, lo dice
+  onestamente e invita a riprovare (volume multimediale, aprire
+  nel browser invece che dentro un'app). Sorveglia l'uscita con
+  un controllo continuo (circa ogni secondo): se il contesto è
+  "running" ma currentTime è fermo, oppure getOutputTimestamp
+  resta indietro di oltre un secondo e mezzo, recupera con un
+  ciclo suspend()/resume() e, se non basta, ricrea il contesto
+  identico facendo ripartire accompagnamento (e la canzone se
+  stava suonando). Ascolta anche statechange, visibilitychange e
+  pageshow per riprendere l'audio sospeso dal sistema. Su
+  Android in più: latencyHint "balanced" per un buffer più
+  stabile, impulso del riverbero più corto (circa 1,8s invece di
+  2,8s) per i dispositivi meno potenti e un keep-alive
+  inaudibile (circa -95 dB, attraverso il master così il muto
+  resta muto) contro lo standby dell'uscita. Su iPhone e
+  computer nessuna di queste differenze deve cambiare il suono,
+  e grafica ed esperienza restano identiche ovunque.
 - La scelta audio viene PRIMA dell'esperienza, mai di nascosto:
   il pannello centrale del passo 3 è l'unico modo per iniziare
   (attiva l'audio, oppure continua senza in modo esplicito) e i
@@ -1345,6 +1368,20 @@ CONSEGNA
   // Si disarma solo con una scelta esplicita (attiva o continua
   // senza audio) e si riarma a ogni "Ricomincia" se l'audio è spento.
   var audioGateArmed = true, audioSkipped = false;
+  // Compatibilità Android: su alcuni dispositivi il contesto
+  // risulta "running" ma l'uscita si ferma dopo un secondo (o non
+  // parte mai nelle webview delle app di messaggi/mail), mentre su
+  // iPhone e computer tutto suona. Perciò l'attivazione viene
+  // verificata prima di dichiarare "Audio attivo" e un controllo
+  // continuo sorveglia l'orologio audio per recuperare l'uscita
+  // se si blocca. Grafica ed esperienza restano identiche; le
+  // sole differenze tecniche su Android sono un buffer audio più
+  // stabile e un riverbero un filo più corto.
+  var isAndroid = /Android/i.test(navigator.userAgent || "");
+  var activationToken = 0, audioActivating = false;
+  var watchdogTimer = null, lastClockSample = null, lastClockAt = 0;
+  var frozenChecks = 0, lagChecks = 0, cycleTried = false;
+  var recoveryCooldownUntil = 0, keepAliveGain = null;
   var gateHideTimer = null, gateNudgeTimer = null, readyTimer = null;
   // Jingle Bells del finale: bus dedicato per poterla fermare
   // pulita a "Ricomincia" anche con le note già programmate.
@@ -1392,24 +1429,46 @@ CONSEGNA
   }
 
   function resumeAudio(){
-    if (!audioCtx) return;
+    if (!audioCtx) return null;
     if (audioCtx.state === "suspended" || audioCtx.state === "interrupted"){
-      var p = audioCtx.resume();
-      if (p && p.catch) p.catch(function(){ /* riproverà al prossimo tocco */ });
+      try {
+        var p = audioCtx.resume();
+        if (p && p.catch) p.catch(function(){ /* riproverà al prossimo gesto */ });
+        return p;
+      } catch (err) { return null; }
+    }
+    return null;
+  }
+  // Se il sistema sospende l'audio (focus perso, chiamata,
+  // standby dell'uscita su Android), si prova subito a riprenderlo;
+  // se il browser esige un gesto, lo farà il prossimo tocco ovunque
+  // sulla pagina (vedi i listener globali più sotto).
+  function onAudioStateChange(){
+    if (!audioCtx || !audioStarted || muted || audioSkipped) return;
+    if (document.hidden) return;
+    if (audioCtx.state === "suspended" || audioCtx.state === "interrupted"){
+      resumeAudio();
     }
   }
 
-  function ensureAudio(){
-    // Su iOS fa suonare la pagina anche col tasto silenzioso attivo.
-    try {
-      if (navigator.audioSession) navigator.audioSession.type = "playback";
-    } catch (err) { /* API non disponibile: si va avanti comunque */ }
+  function createAudioContext(){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (isAndroid){
+      // Buffer più stabile sui dispositivi meno potenti: qualche
+      // millisecondo di latenza in più in cambio di un'uscita che
+      // non si interrompe. Su iPhone e computer, nessuna opzione:
+      // il suono resta esattamente quello di prima.
+      try { return new AC({ latencyHint: "balanced" }); }
+      catch (err) { /* ripiega sul costruttore semplice */ }
+    }
+    return new AC();
+  }
 
-    if (!audioCtx){
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return false;
-      audioCtx = new AC();
-
+  // Costruisce tutto il grafo audio sul contesto corrente. È una
+  // funzione a sé così, se su Android l'uscita si blocca del tutto,
+  // il contesto si può ricreare identico senza toccare il resto.
+  function buildAudioGraph(){
       // Compressore gentile in uscita: tiene insieme note, riverbero
       // e pad senza schiacciarli.
       var comp = audioCtx.createDynamicsCompressor();
@@ -1431,9 +1490,13 @@ CONSEGNA
       for (var n = 0; n < noiseData.length; n++) noiseData[n] = Math.random() * 2 - 1;
 
       // Riverbero a convoluzione con impulso generato: una sala
-      // calda e morbida, senza nessun file audio esterno.
+      // calda e morbida, senza nessun file audio esterno. Su
+      // Android la coda è un filo più corta (1,8s invece di 2,8s):
+      // la convoluzione è il carico più pesante per i dispositivi
+      // meno potenti e una coda più breve li affatica molto meno,
+      // con una differenza appena percettibile nel mix.
       verb = audioCtx.createConvolver();
-      var verbLen = Math.floor(audioCtx.sampleRate * 2.8);
+      var verbLen = Math.floor(audioCtx.sampleRate * (isAndroid ? 1.8 : 2.8));
       var impulse = audioCtx.createBuffer(2, verbLen, audioCtx.sampleRate);
       for (var ch = 0; ch < 2; ch++){
         var data = impulse.getChannelData(ch);
@@ -1484,19 +1547,183 @@ CONSEGNA
       arpGain.gain.value = 1;
       arpGain.connect(master);
 
+      if (isAndroid){
+        // Keep-alive inaudibile (circa -95 dB, passa dal master
+        // quindi col muto resta muto): su alcuni Android l'uscita
+        // audio va in standby quando il flusso resta silenzioso e
+        // poi non si risveglia più, anche col contesto "running".
+        // Un filo di segnale tiene vivo il flusso.
+        keepAliveGain = audioCtx.createGain();
+        keepAliveGain.gain.value = 0.000015;
+        var keepAlive = audioCtx.createBufferSource();
+        keepAlive.buffer = noiseBuffer;
+        keepAlive.loop = true;
+        keepAlive.connect(keepAliveGain);
+        keepAliveGain.connect(master);
+        keepAlive.start(0);
+      }
+
       // Buffer silenzioso: sblocca l'audio sulle vecchie webview iOS.
       var unlock = audioCtx.createBufferSource();
       unlock.buffer = audioCtx.createBuffer(1, 1, 22050);
       unlock.connect(audioCtx.destination);
       unlock.start(0);
+
+      if (audioCtx.addEventListener){
+        audioCtx.addEventListener("statechange", onAudioStateChange);
+      } else {
+        audioCtx.onstatechange = onAudioStateChange;
+      }
+  }
+
+  function ensureAudio(){
+    // Su iOS fa suonare la pagina anche col tasto silenzioso attivo.
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = "playback";
+    } catch (err) { /* API non disponibile: si va avanti comunque */ }
+
+    if (!audioCtx){
+      audioCtx = createAudioContext();
+      if (!audioCtx) return false;
+      buildAudioGraph();
     }
     resumeAudio();
     if (!audioStarted){
       audioStarted = true;
       startPad();
+      startAudioWatchdog();
       updateSoundBtn();
     }
     return true;
+  }
+
+  // Ultimo rimedio se l'uscita è bloccata: chiude il contesto e ne
+  // ricrea uno identico, poi fa ripartire pad (e Jingle Bells se
+  // stava suonando). Succede solo dopo che il semplice
+  // sospendi/riprendi non è bastato; su un dispositivo sano non
+  // viene mai chiamato.
+  function rebuildAudioContext(){
+    var wasJingle = (jinglePlaying || jinglePending) &&
+      phase === "complete" && !muted;
+    clearTimeout(jingleTimer);
+    jingleTimer = null;
+    clearTimeout(padTimer);
+    padTimer = null;
+    jinglePlaying = false;
+    jinglePending = false;
+    jingleStartAt = 0;
+    jingleBus = null;
+    activeVoices = 0;
+    var old = audioCtx;
+    audioCtx = null;
+    master = null; padGain = null; arpGain = null;
+    verb = null; echoSend = null; noiseBuffer = null; keepAliveGain = null;
+    if (old && old.close){
+      try {
+        var p = old.close();
+        if (p && p.catch) p.catch(function(){});
+      } catch (err) { /* già chiuso: si va avanti */ }
+    }
+    audioCtx = createAudioContext();
+    if (!audioCtx){
+      audioStarted = false;
+      updateSoundBtn();
+      return false;
+    }
+    buildAudioGraph();
+    resumeAudio();
+    if (wasJingle) jinglePending = true;
+    startPad();
+    if (wasJingle) playJingleBells();
+    return true;
+  }
+
+  /* Controllo continuo dell'uscita audio. Su alcuni Android il
+     contesto dichiara "running" ma in realtà è muto: l'orologio
+     audio si ferma, oppure avanza mentre l'uscita hardware resta
+     indietro (getOutputTimestamp fermo). Qui ce ne accorgiamo in
+     un paio di secondi e recuperiamo: prima un ciclo
+     sospendi/riprendi, e se non basta la ricreazione del contesto.
+     Su iPhone e computer, dove l'orologio avanza regolare, questo
+     controllo non interviene mai. */
+  function resetWatchdogSamples(){
+    lastClockSample = null;
+    lastClockAt = 0;
+    frozenChecks = 0;
+    lagChecks = 0;
+  }
+  function recoverAudio(){
+    var now = performance.now();
+    if (cycleTried){
+      cycleTried = false;
+      recoveryCooldownUntil = now + 6000;
+      resetWatchdogSamples();
+      rebuildAudioContext();
+      return;
+    }
+    if (now < recoveryCooldownUntil) return;
+    recoveryCooldownUntil = now + 3500;
+    cycleTried = true;
+    resetWatchdogSamples();
+    if (audioCtx && audioCtx.suspend){
+      try {
+        var p = audioCtx.suspend();
+        var resume = function(){ resumeAudio(); };
+        if (p && p.then) p.then(resume, resume);
+        else resume();
+      } catch (err) { resumeAudio(); }
+    } else {
+      resumeAudio();
+    }
+  }
+  function audioWatchdogTick(){
+    if (!audioCtx || !audioStarted || muted || audioSkipped || document.hidden){
+      resetWatchdogSamples();
+      return;
+    }
+    if (audioCtx.state === "suspended" || audioCtx.state === "interrupted"){
+      resetWatchdogSamples();
+      resumeAudio();
+      return;
+    }
+    if (audioCtx.state !== "running"){
+      resetWatchdogSamples();
+      return;
+    }
+    var now = performance.now();
+    var ct = audioCtx.currentTime;
+    var outputStalled = false, outputHealthy = false;
+    try {
+      if (audioCtx.getOutputTimestamp){
+        var ots = audioCtx.getOutputTimestamp();
+        if (ots && ots.contextTime > 0){
+          var lag = ct - ots.contextTime;
+          if (lag > 1.6) outputStalled = true;
+          else if (lag < 0.9) outputHealthy = true;
+        }
+      }
+    } catch (err) { /* API assente: resta il controllo sull'orologio */ }
+    if (outputStalled){
+      lagChecks++;
+      if (lagChecks >= 2){ recoverAudio(); return; }
+    } else {
+      lagChecks = 0;
+    }
+    if (lastClockSample !== null && now - lastClockAt >= 850){
+      if (ct - lastClockSample < 0.05 && !outputHealthy){
+        frozenChecks++;
+        if (frozenChecks >= 2){ recoverAudio(); return; }
+      } else {
+        frozenChecks = 0;
+        if (!outputStalled) cycleTried = false;
+      }
+    }
+    lastClockSample = ct;
+    lastClockAt = now;
+  }
+  function startAudioWatchdog(){
+    if (watchdogTimer) return;
+    watchdogTimer = setInterval(audioWatchdogTick, 1000);
   }
 
   // Nota da celesta/carillon: ogni armonica ha il suo decadimento
@@ -1889,7 +2116,22 @@ CONSEGNA
     }, { threshold: 0.25 }).observe(stage);
   }
   document.addEventListener("visibilitychange", function(){
+    resetWatchdogSamples();
     if (!document.hidden) resumeAudio();
+  });
+  window.addEventListener("pageshow", function(){
+    resetWatchdogSamples();
+    if (audioStarted && !muted && !audioSkipped) resumeAudio();
+  });
+  // Qualunque gesto sulla pagina (non solo sul cielo) riprende
+  // l'audio già scelto se il sistema lo ha sospeso: su Android
+  // l'uscita può fermarsi per un cambio di focus audio e il
+  // resume fuori da un gesto viene rifiutato. Non crea mai il
+  // contesto e non accende nulla a chi ha scelto il silenzio.
+  ["pointerdown", "touchend", "click", "keydown"].forEach(function(type){
+    document.addEventListener(type, function(){
+      if (audioCtx && audioStarted && !muted && !audioSkipped) resumeAudio();
+    }, { passive: true, capture: true });
   });
 
   /* ---------- interaction ---------- */
@@ -2354,6 +2596,7 @@ CONSEGNA
   }
 
   function reset(){
+    activationToken++; // annulla un'eventuale attivazione in attesa
     stopJingleBells(); // anche a metà canzone: silenzio pulito
     jinglePlayed = false;
     stars = [];
@@ -2529,7 +2772,24 @@ CONSEGNA
   function gestureAudio(){
     if (!audioSkipped) ensureAudio();
   }
+  function finishActivation(willJingle){
+    if (willJingle){
+      playJingleBells();
+    } else if (!jinglePlaying){
+      // Un piccolo arpeggio di conferma: si sente subito se suona.
+      playNote(523.25, 0, 2.4, 0.42);
+      playNote(659.25, 0.16, 2.4, 0.42);
+      playNote(783.99, 0.32, 2.8, 0.46);
+      resumePad(); // se il pad era fermo per la canzone, riparte
+    }
+    updateSoundBtn();
+    dismissGate();
+    showAudioReady("Audio attivo — ora tocca il cielo");
+    if (phase === "idle") canvas.focus({ preventScroll: true });
+  }
   function activateAudio(){
+    if (audioActivating) return;
+    var token = ++activationToken;
     muted = false;
     audioSkipped = false;
     // Albero già acceso ma Jingle Bells mai partita perché l'audio
@@ -2541,27 +2801,85 @@ CONSEGNA
       master.gain.cancelScheduledValues(audioCtx.currentTime);
       master.gain.setTargetAtTime(0.9, audioCtx.currentTime, 0.08);
     }
-    if (ok && willJingle){
-      playJingleBells();
-    } else if (!ok){
+    if (!ok){
       jinglePending = false;
-    } else if (!jinglePlaying){
-      // Un piccolo arpeggio di conferma: si sente subito se suona.
-      playNote(523.25, 0, 2.4, 0.42);
-      playNote(659.25, 0.16, 2.4, 0.42);
-      playNote(783.99, 0.32, 2.8, 0.46);
-      resumePad(); // se il pad era fermo per la canzone, riparte
+      updateSoundBtn();
+      dismissGate();
+      showAudioReady("Audio non disponibile su questo browser — tocca il cielo");
+      if (phase === "idle") canvas.focus({ preventScroll: true });
+      return;
     }
-    updateSoundBtn();
-    dismissGate();
-    showAudioReady(ok
-      ? "Audio attivo — ora tocca il cielo"
-      : "Audio non disponibile su questo browser — tocca il cielo");
-    if (phase === "idle") canvas.focus({ preventScroll: true });
+    if (audioCtx.state === "running"){
+      finishActivation(willJingle);
+      return;
+    }
+    // Il contesto non è ancora partito: su alcuni Android (specie
+    // nelle webview di mail e messaggi) resume() resta in attesa o
+    // viene rifiutato, e dichiarare "Audio attivo" sarebbe una
+    // bugia. Si aspetta che l'orologio audio avanzi davvero,
+    // riprovando resume() finché dura l'attivazione del gesto;
+    // se non parte, il pannello resta e invita a riprovare.
+    audioActivating = true;
+    gateStatus.textContent = "Attivazione dell’audio in corso…";
+    var deadline = performance.now() + 2600;
+    var lastTime = audioCtx.currentTime;
+    (function poll(){
+      if (token !== activationToken || audioSkipped || muted){
+        audioActivating = false;
+        jinglePending = false;
+        return;
+      }
+      if (!audioCtx){
+        audioActivating = false;
+        return;
+      }
+      resumeAudio();
+      var ct = audioCtx.currentTime;
+      if (audioCtx.state === "running" && ct > lastTime + 0.02){
+        audioActivating = false;
+        finishActivation(willJingle);
+        return;
+      }
+      lastTime = ct;
+      if (performance.now() < deadline){
+        setTimeout(poll, 140);
+        return;
+      }
+      audioActivating = false;
+      jinglePending = false;
+      updateSoundBtn();
+      if (gateIsVisible()){
+        gateTitle.textContent = "L’audio non è ancora partito";
+        gateText.innerHTML = "Su questo dispositivo il browser non ha ancora sbloccato l’audio. <strong>Alza il volume multimediale</strong> e tocca di nuovo il pulsante. Se hai aperto la pagina dentro un’app (mail o messaggi), prova ad aprirla nel browser.";
+        gateBtnLabel.textContent = "Riprova ad attivare l’audio";
+        gateStatus.textContent = "Audio non ancora attivo: tocca di nuovo il pulsante per riprovare.";
+      }
+    })();
   }
   gateBtn.addEventListener("click", activateAudio);
+  // Alcune webview Android sbloccano l'audio solo alla pressione o
+  // a dito sollevato, non al click: crea e riprendi il contesto già
+  // lì, il click poi completa l'attivazione (arpeggio, pannello).
+  function primeAudio(){
+    ensureAudio();
+  }
+  gateBtn.addEventListener("pointerdown", primeAudio);
+  gateBtn.addEventListener("touchend", primeAudio, { passive: true });
+  soundBtn.addEventListener("pointerdown", primeAudio);
+  soundBtn.addEventListener("touchend", primeAudio, { passive: true });
   document.getElementById("skipAudioBtn").addEventListener("click", function(){
+    activationToken++; // annulla un'eventuale attivazione in attesa
     audioSkipped = true;
+    // Se la pressione sul pulsante aveva già creato il contesto,
+    // "continua senza audio" deve silenziare davvero.
+    if (audioStarted){
+      muted = true;
+      if (master && audioCtx){
+        master.gain.cancelScheduledValues(audioCtx.currentTime);
+        master.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+      }
+      updateSoundBtn();
+    }
     dismissGate();
     canvas.focus({ preventScroll: true });
   });
@@ -2571,6 +2889,7 @@ CONSEGNA
       // Accende (o riaccende) l'audio e lo fa sentire, mai il contrario.
       activateAudio();
     } else {
+      activationToken++; // annulla un'eventuale attivazione in attesa
       muted = true;
       if (master && audioCtx){
         master.gain.cancelScheduledValues(audioCtx.currentTime);

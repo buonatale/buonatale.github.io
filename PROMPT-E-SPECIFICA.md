@@ -368,3 +368,8 @@ Restituisci l’HTML completo aggiornato, pronto da rinominare index.html e pubb
 - Dodici coreografie diverse tra palline e stelle, una per augurio, sincronizzate sul battito e sugli accordi di Jingle Bells.
 - Messaggio finale consapevole della data di apertura: prima di Natale Buon Natale con nota sull'anticipo e data; vigilia e Natale con frasi dedicate; dal 26 dicembre in poi Buon anno notando che Natale è passato, con data in chiaro; anche lo sfondo PNG usa lo stesso augurio.
 - La protezione password cifrata sta prima del pannello audio: nel sorgente solo salt, IV e payload AES-GCM, mai la password in chiaro.
+
+## Versione 3 — 24 dicembre 2026
+
+- Stessa esperienza e stesso cancello password della versione 2.
+- Audio più compatibile, anche su Android: il contesto audio parte già alla pressione del pulsante, con ripresa se l’uscita si sospende.
