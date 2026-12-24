@@ -781,7 +781,7 @@
       <ul>
         <li><strong>Canvas 2D</strong> per cielo, aurora, stelle, neve, linee della costellazione e albero finale. Leggero e fluido anche su telefono, senza librerie.</li>
         <li><strong>Pointer Events</strong> per mouse e touch con lo stesso codice: tocco singolo e trascinamento per “disegnare” le luci.</li>
-        <li><strong>Web Audio API</strong> per una vera piccola orchestra generata nel browser: le note dei tocchi pescano sempre dall’accordo in corso (giro caldo Do9–La min9–Fa9–Sol add9), così qualunque combinazione suona in armonia; timbro da celesta con armoniche a decadimento indipendente e attacco del martelletto, posizione stereo secondo il punto toccato, riverbero a convoluzione con impulso generato ed eco ritmica sulle sole note. Sotto, pad d’archi in crossfade con filtro che respira, basso morbido e arpeggio da music box; quando esce l’albero il pad si abbassa e parte <strong>Jingle Bells</strong> (ritornello completo in Do maggiore, melodia di dominio pubblico, celesta + campanellini da slitta a tempo + accompagnamento oom-pah-pah, programmata su un bus dedicato così «Ricomincia» la ferma pulita anche a metà; se l’audio era spento, parte appena lo si riattiva). Lo sblocco audio è ridondante e verificato su tutti i dispositivi — contesto creato già alla pressione del pulsante (alcune webview Android sbloccano solo lì, non al click), <code>resume()</code> esplicito a ogni gesto ovunque sulla pagina, «Audio attivo» dichiarato solo quando il contesto risulta davvero in funzione (se su Android non parte, il pannello resta e invita a riprovare invece di fingere), buffer silenzioso per le webview iOS e <code>navigator.audioSession.type = "playback"</code> dove disponibile, così suona anche col tasto silenzioso dell’iPhone. Un controllo continuo sorveglia l’uscita: se il contesto dichiara «running» ma l’orologio audio si ferma o l’uscita hardware resta indietro, la pagina sospende e riprende il contesto e, se non basta, lo ricrea identico, senza toccare grafica ed esperienza. Su Android in più: buffer audio più stabile (<code>latencyHint: "balanced"</code>), riverbero un filo più corto per i dispositivi meno potenti e un keep-alive inaudibile contro lo standby dell’uscita; su iPhone e computer il suono resta identico. Nessun file audio, nessun copyright.</li>
+        <li><strong>Web Audio API</strong> per una vera piccola orchestra generata nel browser: le note dei tocchi pescano sempre dall’accordo in corso (giro caldo Do9–La min9–Fa9–Sol add9), così qualunque combinazione suona in armonia; timbro da celesta con armoniche a decadimento indipendente e attacco del martelletto, posizione stereo secondo il punto toccato, riverbero a convoluzione con impulso generato ed eco ritmica sulle sole note. Sotto, pad d’archi in crossfade con filtro che respira, basso morbido e arpeggio da music box; quando esce l’albero il pad si abbassa e parte <strong>Jingle Bells</strong> (ritornello completo in Do maggiore, melodia di dominio pubblico, celesta + campanellini da slitta a tempo + accompagnamento oom-pah-pah, programmata su un bus dedicato così «Ricomincia» la ferma pulita anche a metà; se l’audio era spento, parte appena lo si riattiva). Lo sblocco audio è ridondante e verificato su tutti i dispositivi — contesto creato già alla pressione del pulsante (alcune webview Android sbloccano solo lì, non al click), <code>resume()</code> esplicito a ogni gesto ovunque sulla pagina, «Audio attivo» dichiarato solo quando il contesto risulta davvero in funzione, buffer silenzioso per le webview iOS e <code>navigator.audioSession.type = "playback"</code> dove disponibile, così suona anche col tasto silenzioso dell’iPhone. Su Android il grafo è volutamente leggero (niente compressore, niente riverbero a convoluzione, niente anelli di feedback: tre echi ravvicinati e scuriti, meno voci nel pad e nelle note, buffer stabile con <code>latencyHint: "balanced"</code>) e ogni nota forte viene verificata su un analizzatore in uscita: se il contesto dichiara «running» e l’orologio avanza ma in uscita c’è silenzio vero — il guasto visto su Android, uno scatto di suono e poi più niente — la pagina passa da sola a un secondo percorso, elementi <code>&lt;audio&gt;</code> con gli stessi suoni resi in WAV nel browser (note in cache, accompagnamento in loop senza cucitura, Jingle Bells intera), che Android tratta come musica vera in Chrome come nelle webview delle app. Lo stesso passaggio avviene se il contesto non parte affatto o si blocca anche dopo una ricreazione. Grafica ed esperienza restano identiche; su iPhone e computer il suono è quello di sempre. Nessun file audio, nessun copyright.</li>
         <li><strong>Web Crypto API</strong> per la password (dettagli nella sezione 04).</li>
         <li><strong>Download PNG</strong>: la scena viene ridisegnata su un canvas fuori schermo a 1080×1920 (formato sfondo telefono) e salvata come immagine.</li>
         <li><strong>Risoluzione controllata</strong>: il canvas si adatta allo schermo con un tetto sul devicePixelRatio, così il telefono non scalda e la batteria non crolla.</li>
@@ -1047,24 +1047,35 @@ AUDIO
   navigator.audioSession.type = "playback" se disponibile, così
   suona anche col tasto silenzioso attivo. Dichiara «Audio
   attivo» solo quando il contesto è davvero in funzione
-  (stato "running" e orologio audio che avanza): se non parte
-  entro un paio di secondi, il pannello resta visibile, lo dice
-  onestamente e invita a riprovare (volume multimediale, aprire
-  nel browser invece che dentro un'app). Sorveglia l'uscita con
-  un controllo continuo (circa ogni secondo): se il contesto è
-  "running" ma currentTime è fermo, oppure getOutputTimestamp
-  resta indietro di oltre un secondo e mezzo, recupera con un
-  ciclo suspend()/resume() e, se non basta, ricrea il contesto
-  identico facendo ripartire accompagnamento (e la canzone se
-  stava suonando). Ascolta anche statechange, visibilitychange e
-  pageshow per riprendere l'audio sospeso dal sistema. Su
-  Android in più: latencyHint "balanced" per un buffer più
-  stabile, impulso del riverbero più corto (circa 1,8s invece di
-  2,8s) per i dispositivi meno potenti e un keep-alive
-  inaudibile (circa -95 dB, attraverso il master così il muto
-  resta muto) contro lo standby dell'uscita. Su iPhone e
-  computer nessuna di queste differenze deve cambiare il suono,
-  e grafica ed esperienza restano identiche ovunque.
+  (stato "running" e orologio audio che avanza). Sorveglia
+  l'uscita con un controllo continuo (circa ogni secondo): se
+  il contesto è "running" ma currentTime è fermo, oppure
+  getOutputTimestamp resta indietro di oltre un secondo e
+  mezzo, recupera con un ciclo suspend()/resume() e, se non
+  basta, ricrea il contesto facendo ripartire accompagnamento
+  (e la canzone se stava suonando). Ascolta anche statechange,
+  visibilitychange e pageshow. Su Android in più, massima
+  compatibilità senza scaricare diagnosi su chi guarda:
+  grafo volutamente leggero (niente compressore, niente
+  riverbero a convoluzione, niente anelli di feedback: tre
+  echi ravvicinati e scuriti, meno voci in pad e note,
+  latencyHint "balanced") e verifica del segnale vero con un
+  analizzatore in uscita a ogni nota forte. Se il contesto
+  avanza ma in uscita c'è silenzio (uno scatto di suono e poi
+  più niente), oppure il contesto non parte affatto entro un
+  paio di secondi, oppure si blocca anche dopo una
+  ricreazione, passa da solo a un secondo percorso: elementi
+  &lt;audio&gt; con gli stessi suoni resi in WAV nel browser via
+  OfflineAudioContext (note in cache per altezza e posizione
+  stereo, accompagnamento in loop senza cucitura con la coda
+  ripiegata sull'inizio, Jingle Bells intera resa in anticipo),
+  che Android tratta come musica vera in Chrome come nelle
+  webview di mail e messaggi. Muto, «Ricomincia», abbassamento
+  del pad durante la canzone e aggancio delle coreografie al
+  tempo devono funzionare identici nei due percorsi. Su
+  iPhone e computer nessuna di queste differenze deve
+  cambiare il suono, e grafica ed esperienza restano
+  identiche ovunque.
 - La scelta audio viene PRIMA dell'esperienza, mai di nascosto:
   il pannello centrale del passo 3 è l'unico modo per iniziare
   (attiva l'audio, oppure continua senza in modo esplicito) e i
@@ -1382,6 +1393,19 @@ CONSEGNA
   var watchdogTimer = null, lastClockSample = null, lastClockAt = 0;
   var frozenChecks = 0, lagChecks = 0, cycleTried = false;
   var recoveryCooldownUntil = 0, keepAliveGain = null;
+  // Secondo percorso audio, solo Android: se il grafo Web Audio
+  // muore in silenzio dopo il primo scatto (orologio che avanza,
+  // nessun segnale in uscita), la pagina passa da sola a elementi
+  // <audio> con suoni generati e resi in WAV nel browser: note,
+  // accompagnamento in loop e Jingle Bells intera. È il percorso
+  // che Android tratta come musica vera, in Chrome come nelle
+  // webview delle app, e non dipende dal grafo bloccato.
+  var analyser = null, rebuildCount = 0, signalCheckTimer = null;
+  var mediaMode = false, mediaPadEl = null, mediaJingleEl = null;
+  var mediaNoteCache = {}, mediaBellPromise = null;
+  var mediaPadPromise = null, mediaJinglePromise = null;
+  var mediaSyncTimer = null, mediaTimers = [], activeMediaEls = [];
+  var jingleStartPerf = 0;
   var gateHideTimer = null, gateNudgeTimer = null, readyTimer = null;
   // Jingle Bells del finale: bus dedicato per poterla fermare
   // pulita a "Ricomincia" anche con le note già programmate.
@@ -1469,19 +1493,30 @@ CONSEGNA
   // funzione a sé così, se su Android l'uscita si blocca del tutto,
   // il contesto si può ricreare identico senza toccare il resto.
   function buildAudioGraph(){
-      // Compressore gentile in uscita: tiene insieme note, riverbero
-      // e pad senza schiacciarli.
-      var comp = audioCtx.createDynamicsCompressor();
-      comp.threshold.value = -14;
-      comp.knee.value = 20;
-      comp.ratio.value = 4;
-      comp.attack.value = 0.004;
-      comp.release.value = 0.28;
-      comp.connect(audioCtx.destination);
-
       master = audioCtx.createGain();
       master.gain.value = muted ? 0 : 0.9;
-      master.connect(comp);
+      if (isAndroid){
+        // Grafo Android volutamente semplice: niente compressore,
+        // niente convoluzione, niente anelli di feedback. Sono i
+        // nodi più pesanti e più fragili sui dispositivi meno
+        // potenti e nelle webview; qui l'uscita è diretta e un
+        // analizzatore verifica che il segnale ci sia davvero.
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        master.connect(analyser);
+        analyser.connect(audioCtx.destination);
+      } else {
+        // Compressore gentile in uscita: tiene insieme note,
+        // riverbero e pad senza schiacciarli.
+        var comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 20;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.004;
+        comp.release.value = 0.28;
+        comp.connect(audioCtx.destination);
+        master.connect(comp);
+      }
 
       // Rumore bianco riutilizzabile: attacco del martelletto,
       // campanellini e impulso del riverbero.
@@ -1489,29 +1524,46 @@ CONSEGNA
       var noiseData = noiseBuffer.getChannelData(0);
       for (var n = 0; n < noiseData.length; n++) noiseData[n] = Math.random() * 2 - 1;
 
-      // Riverbero a convoluzione con impulso generato: una sala
-      // calda e morbida, senza nessun file audio esterno. Su
-      // Android la coda è un filo più corta (1,8s invece di 2,8s):
-      // la convoluzione è il carico più pesante per i dispositivi
-      // meno potenti e una coda più breve li affatica molto meno,
-      // con una differenza appena percettibile nel mix.
-      verb = audioCtx.createConvolver();
-      var verbLen = Math.floor(audioCtx.sampleRate * (isAndroid ? 1.8 : 2.8));
-      var impulse = audioCtx.createBuffer(2, verbLen, audioCtx.sampleRate);
-      for (var ch = 0; ch < 2; ch++){
-        var data = impulse.getChannelData(ch);
-        var smooth = 0;
-        for (var i = 0; i < verbLen; i++){
-          var decay = Math.pow(1 - i / verbLen, 2.6);
-          smooth = smooth * 0.72 + (Math.random() * 2 - 1) * 0.28;
-          data[i] = smooth * decay;
+      if (isAndroid){
+        // Riverbero leggero: tre echi ravvicinati e scuriti, senza
+        // convoluzione. Costa quasi niente e non può bloccare
+        // l'uscita; nel mix la differenza è appena percettibile.
+        verb = audioCtx.createGain();
+        verb.gain.value = 1;
+        var verbLP = audioCtx.createBiquadFilter();
+        verbLP.type = "lowpass";
+        verbLP.frequency.value = 2600;
+        verb.connect(verbLP);
+        [[0.11, 0.30], [0.23, 0.18], [0.37, 0.10]].forEach(function(tap){
+          var tapDelay = audioCtx.createDelay(1);
+          tapDelay.delayTime.value = tap[0];
+          var tapGain = audioCtx.createGain();
+          tapGain.gain.value = tap[1];
+          verbLP.connect(tapDelay);
+          tapDelay.connect(tapGain);
+          tapGain.connect(master);
+        });
+      } else {
+        // Riverbero a convoluzione con impulso generato: una sala
+        // calda e morbida, senza nessun file audio esterno.
+        verb = audioCtx.createConvolver();
+        var verbLen = Math.floor(audioCtx.sampleRate * 2.8);
+        var impulse = audioCtx.createBuffer(2, verbLen, audioCtx.sampleRate);
+        for (var ch = 0; ch < 2; ch++){
+          var data = impulse.getChannelData(ch);
+          var smooth = 0;
+          for (var i = 0; i < verbLen; i++){
+            var decay = Math.pow(1 - i / verbLen, 2.6);
+            smooth = smooth * 0.72 + (Math.random() * 2 - 1) * 0.28;
+            data[i] = smooth * decay;
+          }
         }
+        verb.buffer = impulse;
+        var verbGain = audioCtx.createGain();
+        verbGain.gain.value = 0.55;
+        verb.connect(verbGain);
+        verbGain.connect(master); // dal master: il silenziamento spegne tutto
       }
-      verb.buffer = impulse;
-      var verbGain = audioCtx.createGain();
-      verbGain.gain.value = 0.55;
-      verb.connect(verbGain);
-      verbGain.connect(master); // dal master: il silenziamento spegne tutto
 
       // Eco ritmica solo sulle note (non sul pad): ripetizioni
       // sempre più scure, come in una valle innevata.
@@ -1528,8 +1580,12 @@ CONSEGNA
       wet.gain.value = 0.5;
       echoSend.connect(delay);
       delay.connect(dampen);
-      dampen.connect(feedback);
-      feedback.connect(delay);
+      if (!isAndroid){
+        // Su Android niente anello di feedback: una sola
+        // ripetizione scurita, impossibile da impastare.
+        dampen.connect(feedback);
+        feedback.connect(delay);
+      }
       delay.connect(wet);
       wet.connect(master);
       wet.connect(verb);
@@ -1547,27 +1603,13 @@ CONSEGNA
       arpGain.gain.value = 1;
       arpGain.connect(master);
 
-      if (isAndroid){
-        // Keep-alive inaudibile (circa -95 dB, passa dal master
-        // quindi col muto resta muto): su alcuni Android l'uscita
-        // audio va in standby quando il flusso resta silenzioso e
-        // poi non si risveglia più, anche col contesto "running".
-        // Un filo di segnale tiene vivo il flusso.
-        keepAliveGain = audioCtx.createGain();
-        keepAliveGain.gain.value = 0.000015;
-        var keepAlive = audioCtx.createBufferSource();
-        keepAlive.buffer = noiseBuffer;
-        keepAlive.loop = true;
-        keepAlive.connect(keepAliveGain);
-        keepAliveGain.connect(master);
-        keepAlive.start(0);
+      if (!isAndroid){
+        // Buffer silenzioso: sblocca l'audio sulle vecchie webview iOS.
+        var unlock = audioCtx.createBufferSource();
+        unlock.buffer = audioCtx.createBuffer(1, 1, 22050);
+        unlock.connect(audioCtx.destination);
+        unlock.start(0);
       }
-
-      // Buffer silenzioso: sblocca l'audio sulle vecchie webview iOS.
-      var unlock = audioCtx.createBufferSource();
-      unlock.buffer = audioCtx.createBuffer(1, 1, 22050);
-      unlock.connect(audioCtx.destination);
-      unlock.start(0);
 
       if (audioCtx.addEventListener){
         audioCtx.addEventListener("statechange", onAudioStateChange);
@@ -1582,6 +1624,13 @@ CONSEGNA
       if (navigator.audioSession) navigator.audioSession.type = "playback";
     } catch (err) { /* API non disponibile: si va avanti comunque */ }
 
+    if (mediaMode){
+      audioStarted = true;
+      startMediaPad();
+      startAudioWatchdog();
+      updateSoundBtn();
+      return true;
+    }
     if (!audioCtx){
       audioCtx = createAudioContext();
       if (!audioCtx) return false;
@@ -1618,6 +1667,7 @@ CONSEGNA
     audioCtx = null;
     master = null; padGain = null; arpGain = null;
     verb = null; echoSend = null; noiseBuffer = null; keepAliveGain = null;
+    analyser = null;
     if (old && old.close){
       try {
         var p = old.close();
@@ -1658,6 +1708,10 @@ CONSEGNA
       cycleTried = false;
       recoveryCooldownUntil = now + 6000;
       resetWatchdogSamples();
+      // Su Android, se anche un contesto ricreato si blocca, non
+      // si insiste con Web Audio: si passa al percorso <audio>.
+      if (isAndroid && rebuildCount >= 1){ enterMediaMode(null); return; }
+      rebuildCount++;
       rebuildAudioContext();
       return;
     }
@@ -1677,6 +1731,22 @@ CONSEGNA
     }
   }
   function audioWatchdogTick(){
+    if (mediaMode){
+      // Percorso <audio>: se il sistema mette in pausa
+      // accompagnamento o canzone, si riparte da soli.
+      if (audioStarted && !muted && !audioSkipped && !document.hidden){
+        if (mediaPadEl && mediaPadEl.paused && mediaPadEl.src){
+          var pp = mediaPadEl.play();
+          if (pp && pp.catch) pp.catch(function(){});
+        }
+        if (jinglePlaying && mediaJingleEl && mediaJingleEl.paused &&
+            mediaJingleEl.src && !mediaJingleEl.ended){
+          var jp = mediaJingleEl.play();
+          if (jp && jp.catch) jp.catch(function(){});
+        }
+      }
+      return;
+    }
     if (!audioCtx || !audioStarted || muted || audioSkipped || document.hidden){
       resetWatchdogSamples();
       return;
@@ -1726,6 +1796,571 @@ CONSEGNA
     watchdogTimer = setInterval(audioWatchdogTick, 1000);
   }
 
+  /* ---------- verifica del segnale e percorso <audio> (Android) ----------
+     Il controllo sull'orologio non basta: un grafo può dichiararsi
+     "running", con currentTime che avanza, eppure non produrre
+     più nessun suono dopo il primo scatto. Perciò su Android ogni
+     nota forte viene verificata sull'analizzatore: se il contesto
+     avanza ma in uscita c'è silenzio vero, Web Audio è morto e la
+     pagina passa da sola agli elementi <audio>, con gli stessi
+     suoni resi in WAV nel browser (nessun file esterno). */
+  function analyserRms(){
+    if (!analyser) return 0;
+    var sum = 0, i;
+    if (analyser.getFloatTimeDomainData){
+      var data = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(data);
+      for (i = 0; i < data.length; i++){
+        if (isFinite(data[i])) sum += data[i] * data[i];
+        else return 0; // NaN nel grafo: uscita avvelenata
+      }
+      return Math.sqrt(sum / data.length);
+    }
+    var bytes = new Uint8Array(analyser.fftSize);
+    analyser.getByteTimeDomainData(bytes);
+    for (i = 0; i < bytes.length; i++){
+      var v = (bytes[i] - 128) / 128;
+      sum += v * v;
+    }
+    return Math.sqrt(sum / bytes.length);
+  }
+  function scheduleSignalCheck(replay){
+    if (!isAndroid || mediaMode || signalCheckTimer) return;
+    var startedAt = performance.now();
+    var startClock = audioCtx ? audioCtx.currentTime : 0;
+    var maxRms = 0;
+    signalCheckTimer = setInterval(function(){
+      if (mediaMode || !audioCtx || muted || audioSkipped){
+        clearInterval(signalCheckTimer);
+        signalCheckTimer = null;
+        return;
+      }
+      maxRms = Math.max(maxRms, analyserRms());
+      if (maxRms > 0.003){
+        clearInterval(signalCheckTimer);
+        signalCheckTimer = null;
+        return;
+      }
+      if (performance.now() - startedAt > 950){
+        clearInterval(signalCheckTimer);
+        signalCheckTimer = null;
+        // Silenzio vero con orologio che avanza: grafo morto.
+        if (audioCtx.state === "running" &&
+            audioCtx.currentTime > startClock + 0.3){
+          enterMediaMode(replay);
+        }
+      }
+    }, 110);
+  }
+  function mediaAvailable(){
+    return !!(window.OfflineAudioContext || window.webkitOfflineAudioContext) &&
+      window.URL && URL.createObjectURL && window.Blob;
+  }
+  function enterMediaMode(replay){
+    if (mediaMode || !mediaAvailable()) return false;
+    mediaMode = true;
+    var wasJingle = (jinglePlaying || jinglePending) &&
+      phase === "complete" && !muted;
+    clearTimeout(jingleTimer);
+    jingleTimer = null;
+    clearTimeout(padTimer);
+    padTimer = null;
+    jinglePlaying = false;
+    jinglePending = false;
+    jingleStartAt = 0;
+    jingleBus = null;
+    activeVoices = 0;
+    var old = audioCtx;
+    audioCtx = null;
+    master = null; padGain = null; arpGain = null;
+    verb = null; echoSend = null; noiseBuffer = null; analyser = null;
+    if (old && old.close){
+      try {
+        var p = old.close();
+        if (p && p.catch) p.catch(function(){});
+      } catch (err) { /* già chiuso */ }
+    }
+    audioStarted = true;
+    startAudioWatchdog();
+    startMediaPad();
+    warmMediaCache();
+    if (wasJingle){
+      jinglePending = true;
+      playJingleBells();
+    } else if (replay && !muted){
+      playMediaNote(replay.freq, 0, replay.dur, replay.vol, replay.pan);
+    }
+    updateSoundBtn();
+    return true;
+  }
+
+  // --- resa dei suoni in WAV, con le stesse ricette del grafo ---
+  function offlineCtx(seconds){
+    var OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OC) return null;
+    return new OC(2, Math.ceil(22050 * seconds), 22050);
+  }
+  function offlineNoise(ctx){
+    var buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    var data = buffer.getChannelData(0);
+    for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    return buffer;
+  }
+  function offlineVerb(ctx, dest){
+    var input = ctx.createGain();
+    var lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 2600;
+    input.connect(lp);
+    [[0.11, 0.30], [0.23, 0.18], [0.37, 0.10]].forEach(function(tap){
+      var d = ctx.createDelay(1);
+      d.delayTime.value = tap[0];
+      var g = ctx.createGain();
+      g.gain.value = tap[1];
+      lp.connect(d);
+      d.connect(g);
+      g.connect(dest);
+    });
+    return input;
+  }
+  function offlineNote(ctx, dest, verbIn, noise, freq, at, dur, vol, pan, echoIn){
+    var out = ctx.createGain();
+    var node = out;
+    if (ctx.createStereoPanner){
+      var panner = ctx.createStereoPanner();
+      panner.pan.value = Math.max(-0.75, Math.min(0.75, pan || 0));
+      out.connect(panner);
+      node = panner;
+    }
+    node.connect(dest);
+    var verbSend = ctx.createGain();
+    verbSend.gain.value = 0.5;
+    node.connect(verbSend);
+    verbSend.connect(verbIn);
+    if (echoIn) node.connect(echoIn);
+    var partials = [
+      { mult: 1,    type: "sine",     level: 1,    decay: 1 },
+      { mult: 1,    type: "triangle", level: 0.16, decay: 0.7 },
+      { mult: 2,    type: "sine",     level: 0.34, decay: 0.5 },
+      { mult: 3.01, type: "sine",     level: 0.11, decay: 0.32 },
+      { mult: 4.16, type: "sine",     level: 0.055, decay: 0.2 },
+      { mult: 5.43, type: "sine",     level: 0.028, decay: 0.13 }
+    ];
+    partials.forEach(function(part){
+      var osc = ctx.createOscillator();
+      osc.type = part.type;
+      osc.frequency.value = freq * part.mult;
+      var g = ctx.createGain();
+      var peak = Math.max(0.0002, vol * part.level);
+      var end = at + Math.max(0.12, dur * part.decay);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(peak, at + 0.006);
+      g.gain.exponentialRampToValueAtTime(peak * 0.35,
+        at + Math.min(0.5, dur * part.decay * 0.4));
+      g.gain.exponentialRampToValueAtTime(0.0001, end);
+      osc.connect(g);
+      g.connect(out);
+      osc.start(at);
+      osc.stop(end + 0.05);
+    });
+    if (noise && vol > 0.09){
+      var src = ctx.createBufferSource();
+      src.buffer = noise;
+      src.playbackRate.value = 1.5;
+      var bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = Math.min(7000, freq * 3);
+      bp.Q.value = 6;
+      var ng = ctx.createGain();
+      ng.gain.setValueAtTime(vol * 0.10, at);
+      ng.gain.exponentialRampToValueAtTime(0.0001, at + 0.045);
+      src.connect(bp);
+      bp.connect(ng);
+      ng.connect(out);
+      src.start(at, Math.random() * 0.5);
+      src.stop(at + 0.06);
+    }
+  }
+  function offlineBell(ctx, dest, verbIn, noise, at, vol, pan){
+    var src = ctx.createBufferSource();
+    src.buffer = noise;
+    src.playbackRate.value = 2.4;
+    var hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 6500;
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(vol, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.075);
+    src.connect(hp);
+    hp.connect(g);
+    var node = g;
+    if (ctx.createStereoPanner){
+      var panner = ctx.createStereoPanner();
+      panner.pan.value = Math.max(-0.75, Math.min(0.75, pan || 0));
+      g.connect(panner);
+      node = panner;
+    }
+    node.connect(dest);
+    var verbSend = ctx.createGain();
+    verbSend.gain.value = 0.25;
+    node.connect(verbSend);
+    verbSend.connect(verbIn);
+    src.start(at, Math.random() * 0.5);
+    src.stop(at + 0.1);
+  }
+  function bufferToWavUrl(buffer){
+    var channels = Math.min(2, buffer.numberOfChannels);
+    var frames = buffer.length;
+    var bytes = 44 + frames * channels * 2;
+    var view = new DataView(new ArrayBuffer(bytes));
+    function text(offset, str){
+      for (var i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+    }
+    text(0, "RIFF");
+    view.setUint32(4, bytes - 8, true);
+    text(8, "WAVEfmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, channels, true);
+    view.setUint32(24, buffer.sampleRate, true);
+    view.setUint32(28, buffer.sampleRate * channels * 2, true);
+    view.setUint16(32, channels * 2, true);
+    view.setUint16(34, 16, true);
+    text(36, "data");
+    view.setUint32(40, frames * channels * 2, true);
+    var data = [];
+    for (var c = 0; c < channels; c++) data.push(buffer.getChannelData(c));
+    var offset = 44;
+    for (var i = 0; i < frames; i++){
+      for (var ch = 0; ch < channels; ch++){
+        var sample = Math.max(-1, Math.min(1, data[ch][i] || 0));
+        view.setInt16(offset, sample * 32767, true);
+        offset += 2;
+      }
+    }
+    return URL.createObjectURL(new Blob([view.buffer], { type: "audio/wav" }));
+  }
+  function renderToUrl(ctx){
+    var rendered = ctx.startRendering();
+    if (rendered && rendered.then){
+      return rendered.then(bufferToWavUrl);
+    }
+    return new Promise(function(resolve, reject){
+      ctx.oncomplete = function(e){ resolve(bufferToWavUrl(e.renderedBuffer)); };
+      setTimeout(function(){ reject(new Error("render timeout")); }, 20000);
+    });
+  }
+  function mediaNoteUrl(freq, dur, pan){
+    var panBucket = Math.round(Math.max(-0.75, Math.min(0.75, pan || 0)) * 2) / 2;
+    var key = freq.toFixed(2) + "|" + dur.toFixed(1) + "|" + panBucket;
+    if (!mediaNoteCache[key]){
+      var ctx = offlineCtx(dur + 0.6);
+      if (!ctx) return Promise.reject(new Error("no offline audio"));
+      var masterGain = ctx.createGain();
+      masterGain.gain.value = 0.9;
+      masterGain.connect(ctx.destination);
+      var verbIn = offlineVerb(ctx, masterGain);
+      var echoIn = ctx.createGain();
+      echoIn.gain.value = 0.32;
+      var delay = ctx.createDelay(1);
+      delay.delayTime.value = 0.31;
+      var dampen = ctx.createBiquadFilter();
+      dampen.type = "lowpass";
+      dampen.frequency.value = 1600;
+      var wet = ctx.createGain();
+      wet.gain.value = 0.5;
+      echoIn.connect(delay);
+      delay.connect(dampen);
+      dampen.connect(wet);
+      wet.connect(masterGain);
+      wet.connect(verbIn);
+      offlineNote(ctx, masterGain, verbIn, offlineNoise(ctx),
+        freq, 0.01, dur, 0.45, panBucket, echoIn);
+      mediaNoteCache[key] = renderToUrl(ctx);
+    }
+    return mediaNoteCache[key];
+  }
+  function mediaBellUrl(){
+    if (!mediaBellPromise){
+      var ctx = offlineCtx(0.3);
+      if (!ctx) return Promise.reject(new Error("no offline audio"));
+      var masterGain = ctx.createGain();
+      masterGain.gain.value = 0.9;
+      masterGain.connect(ctx.destination);
+      var verbIn = offlineVerb(ctx, masterGain);
+      offlineBell(ctx, masterGain, verbIn, offlineNoise(ctx), 0.01, 0.06, 0);
+      mediaBellPromise = renderToUrl(ctx);
+    }
+    return mediaBellPromise;
+  }
+  function mediaPadUrl(){
+    if (!mediaPadPromise){
+      // Quattro accordi da 7 secondi in loop senza cucitura: la
+      // coda dell'ultimo accordo viene ripiegata sull'inizio.
+      var loopSeconds = 28, tailSeconds = 2.6;
+      var ctx = offlineCtx(loopSeconds + tailSeconds);
+      if (!ctx) return Promise.reject(new Error("no offline audio"));
+      var masterGain = ctx.createGain();
+      masterGain.gain.value = 0.9;
+      masterGain.connect(ctx.destination);
+      var verbIn = offlineVerb(ctx, masterGain);
+      var padGainNode = ctx.createGain();
+      padGainNode.gain.value = 0.9;
+      padGainNode.connect(masterGain);
+      var padVerb = ctx.createGain();
+      padVerb.gain.value = 0.35;
+      padGainNode.connect(padVerb);
+      padVerb.connect(verbIn);
+      var arpGainNode = ctx.createGain();
+      arpGainNode.connect(masterGain);
+      var noise = offlineNoise(ctx);
+      PAD_CHORDS.forEach(function(chord, chordIdx){
+        var t = chordIdx * 7 + 0.05;
+        var life = 9.5;
+        var filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 720;
+        filter.Q.value = 0.4;
+        filter.connect(padGainNode);
+        var lfo = ctx.createOscillator();
+        lfo.frequency.value = 0.07;
+        var lfoGain = ctx.createGain();
+        lfoGain.gain.value = 190;
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+        lfo.start(t);
+        lfo.stop(t + life + 0.1);
+        function swell(osc, peak){
+          var g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(peak, t + 2.5);
+          g.gain.setValueAtTime(peak, t + life - 2.5);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + life);
+          osc.connect(g);
+          g.connect(filter);
+          osc.start(t);
+          osc.stop(t + life + 0.1);
+        }
+        chord.pad.forEach(function(freq){
+          [-6, 6].forEach(function(detune){
+            var osc = ctx.createOscillator();
+            osc.type = "sawtooth";
+            osc.frequency.value = freq;
+            osc.detune.value = detune;
+            swell(osc, 0.011);
+          });
+          var body = ctx.createOscillator();
+          body.type = "sine";
+          body.frequency.value = freq;
+          swell(body, 0.026);
+        });
+        [{ type: "sine", level: 0.05 }, { type: "triangle", level: 0.018 }]
+          .forEach(function(part){
+            var osc = ctx.createOscillator();
+            osc.type = part.type;
+            osc.frequency.value = chord.root;
+            swell(osc, part.level);
+          });
+        var pattern = [2, 4, 5, 4, 3, 4, 6, 4];
+        pattern.forEach(function(toneIdx, i){
+          var human = (Math.random() - 0.5) * 0.05;
+          offlineNote(ctx, arpGainNode, verbIn, noise, chord.tones[toneIdx],
+            t + 0.65 + i * 0.82 + human, 2.6,
+            0.05 + Math.random() * 0.025, i % 2 ? 0.35 : -0.35, null);
+        });
+      });
+      // Resa con ripiegamento della coda sull'inizio del loop.
+      mediaPadPromise = ctx.startRendering().then(function(buffer){
+        var frames = Math.floor(loopSeconds * buffer.sampleRate);
+        var loopCtx = offlineCtx(loopSeconds);
+        var loop = loopCtx.createBuffer(2, frames, buffer.sampleRate);
+        for (var c = 0; c < 2; c++){
+          var src = buffer.getChannelData(Math.min(c, buffer.numberOfChannels - 1));
+          var dst = loop.getChannelData(c);
+          for (var i = 0; i < frames; i++){
+            dst[i] = src[i] + (src[i + frames] || 0);
+          }
+        }
+        return bufferToWavUrl(loop);
+      });
+    }
+    return mediaPadPromise;
+  }
+  function mediaJingleUrl(){
+    if (!mediaJinglePromise){
+      var BEAT = JINGLE_BEAT;
+      var ctx = offlineCtx(64 * BEAT + 3.4);
+      if (!ctx) return Promise.reject(new Error("no offline audio"));
+      var masterGain = ctx.createGain();
+      masterGain.gain.value = 0.9;
+      masterGain.connect(ctx.destination);
+      var verbIn = offlineVerb(ctx, masterGain);
+      var bus = ctx.createGain();
+      bus.connect(masterGain);
+      var noise = offlineNoise(ctx);
+      var NOTES = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99 };
+      var melody = ("E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D0.5 E4 " +
+        "F1 F1 F1.5 F0.5 F1 E1 E1 E0.5 E0.5 E1 D1 D1 E1 D2 G2 " +
+        "E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D0.5 E4 " +
+        "F1 F1 F1.5 F0.5 F1 E1 E1 E0.5 E0.5 G1 G1 F1 D1 C4").split(" ");
+      var beat = 0;
+      melody.forEach(function(token){
+        var dur = parseFloat(token.slice(1));
+        offlineNote(ctx, bus, verbIn, noise, NOTES[token.charAt(0)],
+          0.01 + beat * BEAT, Math.min(3.4, 0.95 + dur * 0.6),
+          beat % 4 === 0 ? 0.38 : 0.34, 0, null);
+        beat += dur;
+      });
+      var CHORDS = {
+        C:  { bass: 130.81, tones: [261.63, 329.63, 392.00] },
+        F:  { bass: 87.31,  tones: [174.61, 220.00, 261.63] },
+        G:  { bass: 98.00,  tones: [196.00, 246.94, 293.66] },
+        G7: { bass: 98.00,  tones: [196.00, 246.94, 349.23] }
+      };
+      JINGLE_BARS.forEach(function(name, bar){
+        var at = 0.01 + bar * 4 * BEAT;
+        var first = CHORDS[name === "FC" ? "F" : name];
+        var second = CHORDS[name === "FC" ? "C" : name];
+        if (bar === JINGLE_BARS.length - 1){
+          offlineNote(ctx, bus, verbIn, noise, first.bass, at, 3.6, 0.24, 0, null);
+          [261.63, 329.63, 392.00, 523.25].forEach(function(freq, i){
+            offlineNote(ctx, bus, verbIn, noise, freq, at + i * BEAT, 3.2,
+              0.13 + i * 0.03, -0.3 + i * 0.2, null);
+          });
+          return;
+        }
+        offlineNote(ctx, bus, verbIn, noise, first.bass, at, 2.0, 0.2, 0, null);
+        offlineNote(ctx, bus, verbIn, noise, first.tones[1], at + BEAT, 1.5, 0.055, -0.3, null);
+        offlineNote(ctx, bus, verbIn, noise, first.tones[2], at + BEAT, 1.5, 0.055, 0.3, null);
+        offlineNote(ctx, bus, verbIn, noise,
+          name === "FC" ? second.bass : first.bass * 1.5, at + 2 * BEAT, 1.8, 0.13, 0, null);
+        offlineNote(ctx, bus, verbIn, noise, second.tones[1], at + 3 * BEAT, 1.5, 0.055, 0.3, null);
+        offlineNote(ctx, bus, verbIn, noise, second.tones[2], at + 3 * BEAT, 1.5, 0.055, -0.3, null);
+      });
+      for (var b = 0; b < 64; b++){
+        offlineBell(ctx, bus, verbIn, noise, 0.01 + b * BEAT,
+          b % 4 === 0 ? 0.042 : 0.03, b % 2 ? 0.35 : -0.35);
+        if (b < 60) offlineBell(ctx, bus, verbIn, noise,
+          0.01 + (b + 0.5) * BEAT, 0.016, b % 2 ? -0.35 : 0.35);
+      }
+      offlineNote(ctx, bus, verbIn, noise, 1046.50, 0.01 + 64 * BEAT + 0.05, 3.4, 0.16, 0, null);
+      for (var s = 0; s < 10; s++){
+        offlineBell(ctx, bus, verbIn, noise, 0.01 + 64 * BEAT + s * 0.085,
+          0.04 * (1 - s / 16), s % 2 ? 0.4 : -0.4);
+      }
+      mediaJinglePromise = renderToUrl(ctx);
+    }
+    return mediaJinglePromise;
+  }
+  function warmMediaCache(){
+    // Rese in sequenza, senza affaticare il dispositivo: prima
+    // l'accompagnamento, poi la canzone, poi le note dei tocchi.
+    var chain = mediaPadUrl().catch(function(){});
+    chain = chain.then(function(){ return mediaJingleUrl().catch(function(){}); });
+    chain = chain.then(function(){ return mediaBellUrl().catch(function(){}); });
+    var seen = {};
+    PAD_CHORDS.forEach(function(chord){
+      chord.tones.forEach(function(freq){ seen[freq] = true; });
+    });
+    Object.keys(seen).forEach(function(freq){
+      chain = chain.then(function(){
+        return mediaNoteUrl(parseFloat(freq), 2.8, 0).catch(function(){});
+      });
+    });
+  }
+  function playMediaUrl(url, volume){
+    if (muted || audioSkipped) return;
+    var el = new Audio();
+    el.preload = "auto";
+    el.src = url;
+    el.volume = Math.max(0, Math.min(1, volume));
+    activeMediaEls.push(el);
+    el.addEventListener("ended", function(){
+      var idx = activeMediaEls.indexOf(el);
+      if (idx >= 0) activeMediaEls.splice(idx, 1);
+    });
+    var p = el.play();
+    if (p && p.catch) p.catch(function(){});
+  }
+  function scheduleMedia(fn, when){
+    if (!when || when <= 0){ fn(); return; }
+    var timer = setTimeout(function(){
+      var idx = mediaTimers.indexOf(timer);
+      if (idx >= 0) mediaTimers.splice(idx, 1);
+      if (!muted && !audioSkipped) fn();
+    }, when * 1000);
+    mediaTimers.push(timer);
+  }
+  function clearMediaTimers(){
+    mediaTimers.forEach(function(timer){ clearTimeout(timer); });
+    mediaTimers = [];
+  }
+  function playMediaNote(freq, when, dur, vol, pan){
+    scheduleMedia(function(){
+      mediaNoteUrl(freq, dur || 2.6, pan || 0).then(function(url){
+        playMediaUrl(url, (vol || 0.5) / 0.45);
+      }).catch(function(){});
+    }, when || 0);
+  }
+  function playMediaBell(when, vol){
+    scheduleMedia(function(){
+      mediaBellUrl().then(function(url){
+        playMediaUrl(url, (vol || 0.03) / 0.06);
+      }).catch(function(){});
+    }, when || 0);
+  }
+  function applyMediaVolumes(){
+    if (mediaPadEl){
+      mediaPadEl.volume = muted || audioSkipped ? 0 :
+        (jinglePlaying || jinglePending ? 0.12 :
+          (stageVisible() ? 1 : 0));
+    }
+    if (mediaJingleEl){
+      mediaJingleEl.volume = muted || audioSkipped ? 0 : 1;
+    }
+    if (muted || audioSkipped){
+      activeMediaEls.forEach(function(el){ el.pause(); });
+      activeMediaEls = [];
+      clearMediaTimers();
+    }
+  }
+  function startMediaPad(){
+    if (!mediaPadEl){
+      mediaPadEl = new Audio();
+      mediaPadEl.loop = true;
+      mediaPadEl.preload = "auto";
+      mediaPadUrl().then(function(url){
+        if (!url) return;
+        mediaPadEl.src = url;
+        applyMediaVolumes();
+        if (audioStarted && !muted && !audioSkipped){
+          var p = mediaPadEl.play();
+          if (p && p.catch) p.catch(function(){});
+        }
+      }).catch(function(){});
+    } else if (mediaPadEl.src && mediaPadEl.paused &&
+        audioStarted && !muted && !audioSkipped){
+      var p = mediaPadEl.play();
+      if (p && p.catch) p.catch(function(){});
+    }
+    applyMediaVolumes();
+    if (!mediaSyncTimer){
+      // Tiene l'accordo dei tocchi allineato al loop.
+      mediaSyncTimer = setInterval(function(){
+        if (mediaPadEl && !mediaPadEl.paused && mediaPadEl.currentTime){
+          padStep = Math.floor(mediaPadEl.currentTime / 7) % PAD_CHORDS.length + 1;
+        }
+      }, 1000);
+    }
+  }
+  function jingleElapsed(){
+    if (mediaMode){
+      return jingleStartPerf ? (performance.now() - jingleStartPerf) / 1000 : null;
+    }
+    if (audioCtx && jingleStartAt) return audioCtx.currentTime - jingleStartAt;
+    return null;
+  }
+
   // Nota da celesta/carillon: ogni armonica ha il suo decadimento
   // (le acute svaniscono prima, come in uno strumento vero), un
   // pizzico di rumore per l'attacco del martelletto, posizione
@@ -1735,8 +2370,16 @@ CONSEGNA
   // ritmica a impastare il tempo, e il bus si può spegnere in
   // blocco a "Ricomincia".
   function playNote(freq, when, dur, vol, pan, bus){
+    if (mediaMode){
+      if (!muted) playMediaNote(freq, when || 0, dur || 2.6, vol || 0.5, pan || 0);
+      return;
+    }
     if (!audioCtx || muted) return;
     resumeAudio();
+    if (isAndroid && (vol || 0.5) >= 0.3 && (when || 0) < 0.05){
+      scheduleSignalCheck({ freq: freq, dur: dur || 2.6,
+        vol: vol || 0.5, pan: pan || 0 });
+    }
     dur = dur || 2.6;
     vol = vol || 0.5;
     if (!bus){
@@ -1770,6 +2413,7 @@ CONSEGNA
       { mult: 4.16, type: "sine",     level: 0.055, decay: 0.2 },
       { mult: 5.43, type: "sine",     level: 0.028, decay: 0.13 }
     ];
+    if (isAndroid) partials = partials.slice(0, 4); // grafo leggero
     partials.forEach(function(part){
       var osc = audioCtx.createOscillator();
       osc.type = part.type;
@@ -1818,6 +2462,15 @@ CONSEGNA
   // Campanellini da slitta: scintille acute e brevissime, solo per
   // i momenti speciali (finale), mai in sottofondo continuo.
   function playBells(when, count){
+    if (mediaMode){
+      if (!muted){
+        for (var mi = 0; mi < count; mi++){
+          playMediaBell((when || 0) + mi * 0.085,
+            0.05 * (1 - mi / (count * 1.6)));
+        }
+      }
+      return;
+    }
     if (!audioCtx || muted || !noiseBuffer) return;
     var t0 = audioCtx.currentTime + (when || 0);
     for (var i = 0; i < count; i++){
@@ -1851,6 +2504,10 @@ CONSEGNA
   // Un colpo di campanellini da slitta, a tempo: è il battito di
   // Jingle Bells (e il suo annuncio mentre le stelle migrano).
   function playSleighBell(when, vol, pan, bus){
+    if (mediaMode){
+      if (!muted) playMediaBell(when || 0, vol || 0.03);
+      return;
+    }
     if (!audioCtx || muted || !noiseBuffer) return;
     var t = audioCtx.currentTime + (when || 0) + 0.01;
     var src = audioCtx.createBufferSource();
@@ -1888,6 +2545,13 @@ CONSEGNA
   // Il pad si ferma mentre suona Jingle Bells e riprende dopo,
   // solo se il cielo è ancora in vista e l'audio è acceso.
   function resumePad(){
+    if (mediaMode){
+      if (audioStarted && !muted){
+        startMediaPad();
+        applyMediaVolumes();
+      }
+      return;
+    }
     if (!audioCtx || !audioStarted || muted || !padGain) return;
     padGain.gain.cancelScheduledValues(audioCtx.currentTime);
     padGain.gain.setTargetAtTime(stageVisible() ? 0.9 : 0.0,
@@ -1905,6 +2569,16 @@ CONSEGNA
     jinglePlaying = false;
     jinglePending = false;
     jingleStartAt = 0;
+    jingleStartPerf = 0;
+    if (mediaMode){
+      if (mediaJingleEl){
+        mediaJingleEl.pause();
+        try { mediaJingleEl.currentTime = 0; } catch (err) {}
+      }
+      applyMediaVolumes();
+      if (wasActive) resumePad();
+      return;
+    }
     if (jingleBus && audioCtx){
       var bus = jingleBus;
       jingleBus = null;
@@ -1926,6 +2600,37 @@ CONSEGNA
      parte appena lo si riattiva con l'albero già acceso. */
   function playJingleBells(){
     jinglePending = false;
+    if (mediaMode){
+      if (muted || jinglePlaying) return false;
+      jinglePlaying = true;
+      jinglePlayed = true;
+      applyMediaVolumes(); // l'accompagnamento si abbassa
+      mediaJingleUrl().then(function(url){
+        if (!jinglePlaying) return;
+        if (!mediaJingleEl){
+          mediaJingleEl = new Audio();
+          mediaJingleEl.preload = "auto";
+        }
+        if (mediaJingleEl.src !== url) mediaJingleEl.src = url;
+        try { mediaJingleEl.currentTime = 0; } catch (err) {}
+        applyMediaVolumes();
+        jingleStartPerf = performance.now();
+        var p = mediaJingleEl.play();
+        if (p && p.catch) p.catch(function(){});
+        clearTimeout(jingleTimer);
+        jingleTimer = setTimeout(function(){
+          jinglePlaying = false;
+          jingleStartPerf = 0;
+          jingleTimer = null;
+          resumePad();
+        }, (64 * JINGLE_BEAT + 1.8) * 1000);
+      }).catch(function(){
+        jinglePlaying = false;
+        jingleStartPerf = 0;
+        resumePad();
+      });
+      return true;
+    }
     if (!audioCtx || muted || jinglePlaying) return false;
     resumeAudio();
     jinglePlaying = true;
@@ -2066,7 +2771,9 @@ CONSEGNA
       osc.stop(t + life + 0.1);
     }
     chord.pad.forEach(function(freq){
-      [-6, 6].forEach(function(detune){ // archi: due voci appena scordate
+      // Archi: due voci appena scordate (una sola su Android,
+      // grafo leggero per i dispositivi meno potenti).
+      (isAndroid ? [-5] : [-6, 6]).forEach(function(detune){
         var osc = audioCtx.createOscillator();
         osc.type = "sawtooth";
         osc.frequency.value = freq;
@@ -2108,6 +2815,7 @@ CONSEGNA
   // leggere il documento), così non accompagna tutta la lettura.
   if ("IntersectionObserver" in window){
     new IntersectionObserver(function(entries){
+      if (mediaMode){ applyMediaVolumes(); return; }
       if (!audioCtx || !padGain) return;
       var visible = entries[0].isIntersecting;
       padGain.gain.cancelScheduledValues(audioCtx.currentTime);
@@ -2130,6 +2838,10 @@ CONSEGNA
   // contesto e non accende nulla a chi ha scelto il silenzio.
   ["pointerdown", "touchend", "click", "keydown"].forEach(function(type){
     document.addEventListener(type, function(){
+      if (mediaMode){
+        if (audioStarted && !muted && !audioSkipped) startMediaPad();
+        return;
+      }
       if (audioCtx && audioStarted && !muted && !audioSkipped) resumeAudio();
     }, { passive: true, capture: true });
   });
@@ -2300,9 +3012,10 @@ CONSEGNA
     // Mentre le stelle migrano si sente la slitta arrivare:
     // campanellini a ottavi che crescono, poi al completamento
     // dell'albero parte Jingle Bells sul primo tempo.
-    if (audioCtx && !muted){
+    if ((audioCtx || mediaMode) && !muted){
       jinglePending = true;
-      if (!jingleBus){
+      if (mediaMode) applyMediaVolumes();
+      if (audioCtx && !jingleBus){
         jingleBus = audioCtx.createGain();
         jingleBus.gain.value = 1;
         jingleBus.connect(master);
@@ -2404,8 +3117,8 @@ CONSEGNA
     // ottavo, così luce e musica respirano insieme.
     var eighthMs = JINGLE_BEAT * 500;
     var startOffsetMs = 0, startBeat = 0;
-    if (jinglePlaying && audioCtx && jingleStartAt && !reduced){
-      var beatPos = (audioCtx.currentTime - jingleStartAt) / JINGLE_BEAT;
+    if (jinglePlaying && !reduced && jingleElapsed() !== null){
+      var beatPos = jingleElapsed() / JINGLE_BEAT;
       startBeat = Math.ceil(beatPos * 2) / 2;
       startOffsetMs = Math.max(0, (startBeat - beatPos) * JINGLE_BEAT * 1000);
     }
@@ -2597,6 +3310,7 @@ CONSEGNA
 
   function reset(){
     activationToken++; // annulla un'eventuale attivazione in attesa
+    clearMediaTimers();
     stopJingleBells(); // anche a metà canzone: silenzio pulito
     jinglePlayed = false;
     stars = [];
@@ -2720,11 +3434,11 @@ CONSEGNA
     }
     if (audioStarted && muted){
       gateTitle.textContent = "L’audio è spento";
-      gateText.innerHTML = "Riattivalo per sentire le note delle luci e la musica del finale: <strong>senza audio ti perdi metà della magia.</strong> Su iPhone, controlla che il silenzioso sia spento e alza il volume.";
+      gateText.innerHTML = "Riattivalo per sentire le note delle luci e la musica del finale: <strong>senza audio ti perdi metà della magia.</strong> " + (isAndroid ? "Alza il volume multimediale." : "Su iPhone, controlla che il silenzioso sia spento e alza il volume.");
       gateBtnLabel.textContent = "Riattiva l’audio e inizia";
     } else {
       gateTitle.textContent = "Prima, attiva l’audio";
-      gateText.innerHTML = "Ogni luce suona come un carillon e il finale ha la sua musica: <strong>senza audio ti perdi metà della magia.</strong> Su iPhone, controlla che il silenzioso sia spento e alza il volume.";
+      gateText.innerHTML = "Ogni luce suona come un carillon e il finale ha la sua musica: <strong>senza audio ti perdi metà della magia.</strong> " + (isAndroid ? "Alza il volume multimediale." : "Su iPhone, controlla che il silenzioso sia spento e alza il volume.");
       gateBtnLabel.textContent = "Attiva l’audio e inizia";
     }
     gateEl.hidden = false;
@@ -2809,6 +3523,11 @@ CONSEGNA
       if (phase === "idle") canvas.focus({ preventScroll: true });
       return;
     }
+    if (mediaMode){
+      applyMediaVolumes();
+      finishActivation(willJingle);
+      return;
+    }
     if (audioCtx.state === "running"){
       finishActivation(willJingle);
       return;
@@ -2829,6 +3548,11 @@ CONSEGNA
         jinglePending = false;
         return;
       }
+      if (mediaMode){
+        audioActivating = false;
+        finishActivation(willJingle);
+        return;
+      }
       if (!audioCtx){
         audioActivating = false;
         return;
@@ -2846,6 +3570,13 @@ CONSEGNA
         return;
       }
       audioActivating = false;
+      // Su Android non si scarica il problema su chi guarda: se
+      // Web Audio non parte, si passa da soli al percorso <audio>
+      // e l'attivazione si completa lo stesso.
+      if (isAndroid && enterMediaMode(null)){
+        finishActivation(willJingle);
+        return;
+      }
       jinglePending = false;
       updateSoundBtn();
       if (gateIsVisible()){
@@ -2878,6 +3609,7 @@ CONSEGNA
         master.gain.cancelScheduledValues(audioCtx.currentTime);
         master.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
       }
+      if (mediaMode) applyMediaVolumes();
       updateSoundBtn();
     }
     dismissGate();
@@ -2895,6 +3627,7 @@ CONSEGNA
         master.gain.cancelScheduledValues(audioCtx.currentTime);
         master.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
       }
+      if (mediaMode) applyMediaVolumes();
       updateSoundBtn();
     }
   });
@@ -2961,8 +3694,8 @@ CONSEGNA
     // Mentre Jingle Bells suona, tutto l'albero respira sul tempo:
     // un piccolo accento di luce a ogni battito della canzone.
     var beatPulse = 0;
-    if (jinglePlaying && audioCtx && jingleStartAt && !forExport && !reduced){
-      var bp = ((audioCtx.currentTime - jingleStartAt) / JINGLE_BEAT) % 1;
+    if (jinglePlaying && !forExport && !reduced && jingleElapsed() !== null){
+      var bp = (jingleElapsed() / JINGLE_BEAT) % 1;
       if (bp < 0) bp += 1;
       beatPulse = Math.exp(-bp * 5);
     }
